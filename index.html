@@ -124,6 +124,19 @@
   .choice.wrong { background: #e6e4e0; color: #c4c1bb; animation: shake .4s; }
   .intro-char.word { font-size: clamp(90px, 20vh, 220px); letter-spacing: .05em; }
   .choice.word { width: clamp(210px, 28vw, 300px); aspect-ratio: 3 / 2; font-size: clamp(60px, 8.5vw, 96px); }
+  /* 讀句子 */
+  .sentence {
+    background: var(--card); border-radius: 40px; box-shadow: var(--shadow); padding: 2vh 4vw; animation: pop .4s ease-out;
+    font-family: var(--learn); font-size: clamp(56px, 9vw, 110px); line-height: 1.3; display: flex; align-items: baseline;
+  }
+  .s-char { background: none; font-size: inherit; padding: 0 .04em; border-radius: 16px; }
+  .s-char:active { background: var(--yellow); }
+  .choice.pic { font-family: var(--han); font-size: clamp(64px, 10vw, 110px); }
+  .s-row {
+    grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 14px 28px;
+    background: var(--card); border-radius: 28px; box-shadow: var(--shadow); font-size: 44px; text-align: left;
+  }
+  .s-row .emo { font-family: var(--han); font-size: 40px; }
   .next-btn { font-size: 32px; padding: 18px 56px; flex-shrink: 0; }
 
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -139,10 +152,10 @@
   /* 上完堂：嗰頁貼紙，新貼紙「啪」一聲貼落去 */
   .strip { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .strip-head { font-size: 22px; color: var(--muted); letter-spacing: .1em; }
-  .strip-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 92vw; }
+  .strip-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: min(92vw, 760px); }
   .slot {
-    width: clamp(40px, 6vw, 60px); aspect-ratio: 1; border-radius: 16px; background: var(--card); box-shadow: var(--shadow);
-    display: grid; place-items: center; font-size: clamp(24px, 3.8vw, 38px); position: relative;
+    width: clamp(36px, 5vw, 52px); aspect-ratio: 1; border-radius: 14px; background: var(--card); box-shadow: var(--shadow);
+    display: grid; place-items: center; font-size: clamp(22px, 3.2vw, 32px); position: relative;
   }
   .slot.new { animation: stamp .45s ease-out backwards; animation-delay: calc(1s + var(--d) * .3s); }
   @keyframes stamp { from { transform: scale(2.6); opacity: 0; } 60% { transform: scale(.9); opacity: 1; } to { transform: scale(1); } }
@@ -240,7 +253,8 @@
 
   /* 介面板 */
   [data-theme="block"] .intro-card, [data-theme="block"] .choice, [data-theme="block"] .tile,
-  [data-theme="block"] .panel, [data-theme="block"] .reward-sticker, [data-theme="block"] .parent-hint {
+  [data-theme="block"] .panel, [data-theme="block"] .reward-sticker, [data-theme="block"] .parent-hint,
+  [data-theme="block"] .sentence, [data-theme="block"] .s-row {
     border-radius: 0; background: var(--card); box-shadow: var(--gui);
   }
   [data-theme="block"] .choice.right { background: var(--noise), var(--grass); background-size: 64px; color: #fff; text-shadow: 4px 4px 0 rgba(0,0,0,.3); box-shadow: var(--bevel); }
@@ -313,7 +327,7 @@
     font-size: clamp(26px, 5.5vw, 56px); background: #8b8b8b; border-radius: 0;
     box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
   }
-  [data-theme="block"] .slot { font-size: clamp(24px, 3.8vw, 38px); box-shadow: 0 0 0 4px var(--outline), inset 3px 3px 0 #373737, inset -3px -3px 0 #fff; }
+  [data-theme="block"] .slot { font-size: clamp(22px, 3.2vw, 32px); box-shadow: 0 0 0 4px var(--outline), inset 3px 3px 0 #373737, inset -3px -3px 0 #fff; }
   [data-theme="block"] .empty .emo { opacity: .35; }
   /* 物品欄入面嘅字：深灰、冇影 */
   [data-theme="block"] #sticker-grid .level-head, [data-theme="block"] #sticker-grid .level-head small,
@@ -486,6 +500,13 @@ const LEVELS = [
   { c: '我', e: '🙋', say: '我，你我嘅我' },
   { c: '你', e: '👉', say: '你，你好嘅你' },
   { c: '家', e: '🏡', say: '家，家人嘅家' },
+  // 砌句子用嘅常用字：學完呢關就讀到「我愛媽媽」、「佢係我哥哥」
+  { c: '係', e: '✅', say: '係，係唔係嘅係' },
+  { c: '有', e: '🤲', say: '有，有冇嘅有' },
+  { c: '唔', e: '🙅', say: '唔，唔好嘅唔' },
+  { c: '愛', e: '❤️', say: '愛，愛心嘅愛' },
+  { c: '佢', e: '🧍', say: '佢，佢哋嘅佢' },
+  { c: '去', e: '👣', say: '去，出去嘅去' },
   ], words: [
   { c: '爸爸', e: '👨' },
   { c: '媽媽', e: '👩' },
@@ -495,6 +516,7 @@ const LEVELS = [
   { c: '妹妹', e: '🎀' },
   { c: '大家', e: '🙌' },
   { c: '家人', e: '👨‍👩‍👧' },
+  { c: '愛心', e: '💖' },
   ] },
   { name: '動物', chars: [
   { c: '狗', e: '🐶', say: '狗，小狗嘅狗' },
@@ -666,22 +688,75 @@ const LEVELS = [
 // 全部字同詞語，按學習次序排
 const ITEMS = LEVELS.flatMap((L, lv) => [...L.chars, ...L.words].map(x => ({ ...x, lv, say: x.say || x.c })));
 const isWord = x => x.c.length > 1;
-// 貼紙簿：每關一頁，格數 ≈ 嗰關要上幾多堂（字 + 詞語 ÷ 3）。過關嗰陣會貼滿成頁。
+// 貼紙簿：每關一頁，格數 ≈ 嗰關實際要上幾多堂。由第 2 關起差唔多每堂只學 1 個新字（要溫嘅字多），
+// 所以格數 ≈ 嗰關字 + 詞語數目（第 1 關頭幾堂學得快啲）。多過堂數唔緊要，過關嗰陣會貼滿成頁。
 // 最後一頁係驚喜頁：當前嗰頁貼滿咗、或者學晒全部關之後，貼紙就嚟呢度。
 const PAGES = [
-  { name: '花園',     s: ['🌻','🌷','🌈','🍀','🐞','🦋','🐝','🐌','🍄','🌳','🦔'] },
-  { name: '玩具箱',   s: ['🎲','🎈','🪀','🧩'] },
-  { name: '屋企',     s: ['🏠','🧸','🎂','🐶','🐱','🪁'] },
-  { name: '動物園',   s: ['🐼','🦁','🐯','🦒','🐘','🦓'] },
-  { name: '顏色盒',   s: ['🎨','🖍️','🦜','🦩','🍭','🎀'] },
-  { name: '天空',     s: ['🌞','⛄','☂️','🌙','⭐','⚡'] },
-  { name: '交通工具', s: ['🚀','🚂','✈️','🚁','⛵'] },
-  { name: '好食嘢',   s: ['🍓','🍉','🍦','🍩','🍕'] },
-  { name: '運動同音樂', s: ['⚽','🏀','🎸','🥁','🛴','🎺','🛹'] },
-  { name: '學校',     s: ['🎒','✏️','📚','🔭','🧪','🌍','🚌'] },
-  { name: '魔法王國', s: ['🦄','🐉','🧚','🏰','👑','💎','🪐'] },
+  { name: '花園',       s: ['🌻','🌷','🌈','🍀','🐞','🦋','🐝','🐌','🍄','🌳','🦔','🌹','🌺','🌼','🌸','🐛','🐜','🌵','🐿️','🦉'] },
+  { name: '玩具箱',     s: ['🎲','🎈','🪀','🧩','🎯','🪅','🎳','🧸','🪁','🎮'] },
+  { name: '屋企',       s: ['🏠','🎂','🐶','🐱','🛋️','🛏️','🛁','🧺','🪴','🕯️','🧦','🧤','🧣','🎁','🍼','🧁','🍪','🥞','🫖','🪑','🖼️','🧹','🪞','🐹'] },
+  { name: '動物園',     s: ['🐼','🦁','🐯','🦒','🐘','🦓','🦛','🦏','🐊','🦘','🐒','🦍','🐨','🐻','🐫','🦥'] },
+  { name: '顏色盒',     s: ['🎨','🖍️','🦜','🦩','🍭','🎀','🔴','🟠','🟡','🟢','🔵','🟣','🟤','⚫','⚪','🖌️','🧶'] },
+  { name: '天空',       s: ['🌞','⛄','☂️','🌙','⭐','⚡','☁️','🌤️','🌧️','❄️','🌪️','🌠','🌕','🌛','☄️','🌀','🌫️'] },
+  { name: '交通工具',   s: ['🚀','🚂','✈️','🚁','⛵','🚗','🚕','🚌','🚓','🚒','🚑','🚲','🛵','🚤','🛸'] },
+  { name: '好食嘢',     s: ['🍓','🍉','🍦','🍩','🍕','🍔','🍟','🌭','🍿','🥨','🍇','🍌','🍒','🥝','🍑'] },
+  { name: '運動同音樂', s: ['⚽','🏀','🎸','🥁','🛴','🎺','🛹','🏈','⚾','🎾','🏐','🏓','🏸','🥊','⛸️','🎻','🎹','🎷','🪕','🏆'] },
+  { name: '學校',       s: ['🎒','✏️','📚','🔭','🧪','🌍','📏','📐','✂️','📎','🖊️','📒','📓','🧮','🔬','🧲','🎓','🏫','🔔','🗺️','📌'] },
+  { name: '魔法王國',   s: ['🦄','🐉','🧚','🏰','👑','💎','🪐','🧙','🧜','🦸','🧞','🪄','🔮','🌟','✨','🎠','🎡','🎢','🧝','🐲','🦚'] },
 ];
 const BONUS = { name: '海底驚喜', s: ['🐳','🐬','🐙','🐢','🦀','🐠','🦈','🐡','🦭','🐧','🦦','🪸'] };
+// 讀句子：句入面每個字都學過就解鎖，按次序出。e 係揀圖用嘅圖（唔好同其他句撞）
+const SENTENCES = [
+  { t: '我係人。', e: '🧑' },
+  { t: '我有手。', e: '✋' },
+  { t: '我有口。', e: '👄' },
+  { t: '我愛媽媽。', e: '🤱' },
+  { t: '我愛爸爸。', e: '👨‍👧' },
+  { t: '佢係我哥哥。', e: '👦' },
+  { t: '佢係我妹妹。', e: '👧' },
+  { t: '我有家。', e: '🏠' },
+  { t: '媽媽有花。', e: '💐' },
+  { t: '我愛小鳥。', e: '🐦' },
+  { t: '我唔去。', e: '🙅' },
+  { t: '我有狗。', e: '🐶' },
+  { t: '佢有貓。', e: '🐱' },
+  { t: '我有小兔。', e: '🐰' },
+  { t: '花係紅色。', e: '🌹' },
+  { t: '我愛藍色。', e: '💙' },
+  { t: '小雞係黃色。', e: '🐥' },
+  { t: '我有黑狗。', e: '🐕' },
+  { t: '草係綠色。', e: '🌿' },
+  { t: '雪係白色。', e: '❄️' },
+  { t: '天係藍色。', e: '🏞️' },
+  { t: '我愛星星。', e: '⭐' },
+  { t: '天上有星星。', e: '🌌' },
+  { t: '佢開門。', e: '🚪' },
+  { t: '佢上山。', e: '⛰️' },
+  { t: '我出門口。', e: '🏃' },
+  { t: '我有牛奶。', e: '🥛' },
+  { t: '我有雞蛋。', e: '🥚' },
+  { t: '媽媽有菜。', e: '🥬' },
+  { t: '我食飯。', e: '🍚' },
+  { t: '我食麵。', e: '🍜' },
+  { t: '貓食魚。', e: '🐈' },
+  { t: '爸爸飲茶。', e: '🍵' },
+  { t: '哥哥唱歌。', e: '🎤' },
+  { t: '姐姐聽歌。', e: '🎧' },
+  { t: '妹妹大笑。', e: '😆' },
+  { t: '我去行山。', e: '🥾' },
+  { t: '我出去玩。', e: '🤸' },
+  { t: '我睇書。', e: '📖' },
+  { t: '我去上學。', e: '🎒' },
+  { t: '我愛畫畫。', e: '🎨' },
+  { t: '弟弟玩球。', e: '⚽' },
+  { t: '我坐火車。', e: '🚂' },
+  { t: '你好！', e: '👋' },
+  { t: '我好開心。', e: '😊' },
+  { t: '我有新鞋。', e: '👟' },
+  { t: '水好熱。', e: '♨️' },
+  { t: '我好愛你。', e: '💕' },
+];
+const PUNCT = /[。！？，]/g;
 const PRAISE = ['好叻呀！', '啱喇！', '好嘢！', '叻叻豬！', '答啱咗！'];
 const NEW_PER_SESSION = 3;
 const MAX_REVIEWS = 6;
@@ -694,9 +769,9 @@ const STORE_KEY = 'jcl-v1';
 function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && s.cards) return s;
+    if (s && s.cards) { s.read = s.read || {}; return s; }
   } catch (e) {}
-  return { cards: {}, stickers: [], album: {}, sessions: 0 };
+  return { cards: {}, stickers: [], album: {}, albumV: 2, read: {}, sessions: 0 };
 }
 function saveState() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -805,6 +880,10 @@ function currentLevel() {
   const next = ITEMS.find(x => !state.cards[x.c]);
   return next ? next.lv : LEVELS.length;
 }
+// 學過嘅最遠一關：中間加咗新字嘅話 currentLevel 會退返去，但已經學過嘅關照樣顯示
+function reachedLevel() { return Math.max(currentLevel(), ...learnedChars().map(x => x.lv)); }
+// 句子入面每個字都學過（或者今堂學緊）就讀得
+const canRead = (t, extra = new Set()) => [...t.replace(PUNCT, '')].every(c => state.cards[c] || extra.has(c));
 function renderHome() {
   const learned = learnedChars();
   const nw = learned.filter(isWord).length, nc = learned.length - nw;
@@ -849,6 +928,15 @@ function buildLesson() {
   const quiz = shuffle([...review, ...fresh]).map(x => ({ type: 'quiz', ch: x }));
   quiz.push(...shuffle(fresh).map(x => ({ type: 'quiz', ch: x })));
   steps.push(...quiz);
+  // 最後讀一句：未讀過嘅優先（按次序），冇就溫讀得最少嗰幾句
+  const extra = new Set(fresh.map(x => x.c));
+  const readable = SENTENCES.filter(x => canRead(x.t, extra));
+  if (readable.length) {
+    const unseen = readable.filter(x => !state.read[x.t]);
+    const least = Math.min(...readable.map(x => state.read[x.t] || 0));
+    const pick = unseen.length ? unseen[0] : shuffle(readable.filter(x => (state.read[x.t] || 0) === least))[0];
+    steps.push({ type: 'sentence', s: pick, isNew: unseen.length > 0 });
+  }
   return { steps, i: 0, retried: new Set(), introduced: new Set(fresh.map(x => x.c)), startLevel: currentLevel() };
 }
 
@@ -865,7 +953,9 @@ function runStep() {
   document.getElementById('progress-bar').style.width = `${(lesson.i / total) * 100}%`;
   if (lesson.i >= total) return finishLesson();
   const step = lesson.steps[lesson.i];
-  if (step.type === 'intro') renderIntro(step.ch); else renderQuiz(step);
+  if (step.type === 'intro') renderIntro(step.ch);
+  else if (step.type === 'sentence') renderSentence(step);
+  else renderQuiz(step);
 }
 function nextStep() { lesson.i++; runStep(); }
 
@@ -929,6 +1019,41 @@ function renderQuiz(step) {
     };
   });
   setTimeout(() => speak(ch.say), 300);
+}
+
+// 讀句子：先自己讀（撳個字聽單字、撳 🔊 聽成句），再揀啱嘅圖
+function renderSentence(step) {
+  const x = step.s;
+  const options = shuffle([x, ...shuffle(SENTENCES.filter(o => o.e !== x.e)).slice(0, 2)]);
+  const stage = document.getElementById('stage');
+  stage.innerHTML = `
+    <div class="new-badge">${step.isNew ? '新句子！' : '讀句子'}</div>
+    <div class="sentence">${[...x.t].map(c => byChar[c] ? `<button class="s-char">${c}</button>` : `<span>${c}</span>`).join('')}</div>
+    <div class="prompt"><button class="speak-btn" aria-label="讀出成句">🔊</button> 呢句講咩？</div>
+    <div class="choices">${options.map((o, i) => `<button class="choice pic" data-i="${i}">${o.e}</button>`).join('')}</div>`;
+  stage.querySelectorAll('.s-char').forEach(b => b.onclick = () => speak(b.textContent));
+  stage.querySelector('.speak-btn').onclick = () => speak(x.t);
+  let done = false;
+  stage.querySelectorAll('.choice').forEach(btn => {
+    btn.onclick = () => {
+      if (done || btn.classList.contains('wrong')) return;
+      if (options[btn.dataset.i] === x) {
+        done = true;
+        btn.classList.add('right');
+        chime(true);
+        if (isBlock()) burst(btn, ['#79c05a', '#5d9b3a', '#866043', '#4ee0dc', '#f7d23e']);
+        state.read[x.t] = (state.read[x.t] || 0) + 1;
+        saveState();
+        speak(PRAISE[Math.floor(Math.random() * PRAISE.length)] + x.t);
+        setTimeout(nextStep, 2600);
+      } else {
+        btn.classList.add('wrong');
+        chime(false);
+        setTimeout(() => speak('再試吓。' + x.t), 400);
+      }
+    };
+  });
+  setTimeout(() => speak(step.isNew ? '你識讀一句新句子喇！試吓讀出嚟。' : '試吓讀出呢句。'), 300);
 }
 
 function record(c, correct) {
@@ -1006,8 +1131,8 @@ function renderWords() {
     grid.innerHTML = `<div class="empty-note" style="grid-column:1/-1">仲未學字住，<br>返主頁撳「開始學字」啦！</div>`;
     return;
   }
-  // 顯示到而家呢一關，之後嘅關收埋
-  const cur = currentLevel();
+  // 顯示到學過最遠嗰一關，之後嘅關收埋
+  const cur = reachedLevel();
   const tile = x => {
     const card = state.cards[x.c];
     const w = isWord(x) ? ' word' : '';
@@ -1024,8 +1149,14 @@ function renderWords() {
   });
   const left = LEVELS.length - cur - 1;
   if (left > 0) html += `<div class="empty-note" style="grid-column:1/-1;margin-top:2vh">仲有 ${left} 關等緊你！🚀</div>`;
+  const read = SENTENCES.filter(x => state.read[x.t]);
+  if (read.length) {
+    html += `<div class="level-head">我識讀嘅句子<small>${read.length} / ${SENTENCES.length}</small></div>` +
+      read.map(x => `<button class="s-row" data-t="${x.t}"><span>${x.t}</span><span class="emo">${x.e}</span></button>`).join('');
+  }
   grid.innerHTML = html;
   grid.querySelectorAll('[data-c]').forEach(b => b.onclick = () => speak(byChar[b.dataset.c].say));
+  grid.querySelectorAll('[data-t]').forEach(b => b.onclick = () => speak(b.dataset.t));
 }
 // ---------- 貼紙 ----------
 const missing = p => p.s.filter(s => !state.album[s]);
@@ -1041,18 +1172,19 @@ function awardSticker(from, to) {
   for (let lv = from; lv < to; lv++) if (PAGES[lv]) missing(PAGES[lv]).forEach(x => { state.album[x] = 1; extra.push(x); });
   return { s, page, extra };
 }
-// 舊版係每堂隨機一張：轉做貼紙簿，過咗嘅關成頁貼滿，而家呢關按學咗幾多估返貼咗幾格；舊貼紙照留喺「舊貼紙」
+// 貼紙簿第 2 版（每頁格數加大）：學過嘅關成頁貼滿，而家呢關按學咗幾多成補返；已有嘅貼紙唔會少。
+// 最早期嘅版本係每堂隨機一張，嗰啲照留喺「舊貼紙」
 function ensureAlbum() {
-  if (state.album) return;
-  state.album = {};
-  const cur = currentLevel();
+  if (state.albumV >= 2) return;
+  state.album = state.album || {};
+  const top = reachedLevel();
   PAGES.forEach((p, lv) => {
-    if (lv < cur) p.s.forEach(s => state.album[s] = 1);
-    if (lv === cur) {
-      const n = ITEMS.filter(x => x.lv === lv && state.cards[x.c]).length;
-      shuffle(p.s).slice(0, Math.min(Math.floor(n / 3), p.s.length - 1)).forEach(s => state.album[s] = 1);
-    }
+    const items = ITEMS.filter(x => x.lv === lv);
+    const frac = items.filter(x => state.cards[x.c]).length / items.length;
+    const want = lv < top ? p.s.length : lv === top ? Math.min(Math.floor(frac * p.s.length), p.s.length - 1) : 0;
+    shuffle(missing(p)).slice(0, Math.max(0, want - (p.s.length - missing(p).length))).forEach(s => state.album[s] = 1);
   });
+  state.albumV = 2;
   saveState();
 }
 const stickerCount = () => Object.values(state.album).reduce((a, b) => a + b, 0);
@@ -1073,7 +1205,7 @@ function pageStrip(p, fresh) {
 function renderStickers() {
   const grid = document.getElementById('sticker-grid');
   // 顯示到而家呢一關嘅頁，之後嘅頁鎖住
-  const cur = Math.min(currentLevel(), PAGES.length - 1);
+  const cur = Math.min(reachedLevel(), PAGES.length - 1);
   const head = (title, p) => {
     const n = p.s.length - missing(p).length;
     return `<div class="level-head">${title}<small>${n === p.s.length ? '貼滿咗！🎉' : `${n} / ${p.s.length}`}</small></div>`;
@@ -1131,7 +1263,7 @@ function renderParent() {
   const allWords = ITEMS.filter(isWord).length, nw = learned.filter(isWord).length;
   const lv = currentLevel();
   document.getElementById('parent-summary').innerHTML =
-    `學咗 <b>${learned.length - nw}</b> / ${ITEMS.length - allWords} 個字、<b>${nw}</b> / ${allWords} 個詞語，熟練 <b>${strong}</b> 個，上咗 <b>${state.sessions}</b> 堂。` +
+    `學咗 <b>${learned.length - nw}</b> / ${ITEMS.length - allWords} 個字、<b>${nw}</b> / ${allWords} 個詞語，熟練 <b>${strong}</b> 個，識讀 <b>${SENTENCES.filter(x => state.read[x.t]).length}</b> / ${SENTENCES.length} 句句子，上咗 <b>${state.sessions}</b> 堂。` +
     `<br>而家喺 ${lv < LEVELS.length ? `第 <b>${lv + 1}</b> / ${LEVELS.length} 關（${LEVELS[lv].name}）` : '最後一關之後 🏆'}。`;
   const fmt = t => t <= Date.now() ? '今日' : new Date(t).toLocaleDateString('zh-HK', { month: 'numeric', day: 'numeric' });
   document.getElementById('parent-table').innerHTML =
@@ -1141,7 +1273,7 @@ function renderParent() {
 document.getElementById('test-voice').onclick = () => speak('你好！我哋一齊學中文字啦！');
 document.getElementById('reset-btn').onclick = () => {
   if (confirm('確定要清除所有學習進度同貼紙？')) {
-    state = { cards: {}, stickers: [], album: {}, sessions: 0 };
+    state = { cards: {}, stickers: [], album: {}, albumV: 2, read: {}, sessions: 0 };
     saveState();
     renderParent();
   }
