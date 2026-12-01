@@ -10,7 +10,24 @@
 - **我識嘅字**：睇返學過嘅字，撳個字會讀出嚟。
 - **家長設定**：長按右下角 ⚙️ 1.5 秒先入到，可以睇進度、試把聲同清除進度。
 
-進度儲存喺 iPad 瀏覽器入面（localStorage），唔使帳戶。
+進度儲存喺 iPad 瀏覽器入面（localStorage），唔使帳戶。想換機都唔會唔見，可以喺家長設定用 Google 登入，將進度儲上雲端（要先做一次下面嘅「雲端儲存」設定）。
+
+## 雲端儲存（Google 登入）
+用 Firebase（免費額度好夠用）。未設定之前個 app 同以前一樣，淨係儲喺部機。
+
+1. 去 [Firebase console](https://console.firebase.google.com/) 開一個 project。
+2. **Authentication → Sign-in method**：開啟 **Google**。
+3. **Authentication → Settings → Authorized domains**：加個 app 嘅網域（例如 `<你個名>.github.io`；`localhost` 本身已經有）。
+4. **Firestore Database**：建立資料庫（production mode），之後喺 **Rules** 貼上 [`firestore.rules`](firestore.rules) 嘅內容再 Publish，咁每個帳戶淨係讀寫到自己嘅進度。
+5. **Project settings → Your apps**：加一個 Web app，將佢俾你嘅 `firebaseConfig` 貼落 `index.html` 嘅 `FIREBASE_CONFIG`（取代 `null`）。呢啲 config 唔係密碼，放上 GitHub 冇問題。
+
+之後長按 ⚙️ 入家長設定 →「☁️ 雲端儲存」→「用 Google 登入」。
+
+- 登入嗰陣，部機原有嘅進度會同雲端嘅夾埋（每個字攞最近溫過嗰邊，貼紙攞多嗰邊），唔會冚走。
+- 之後每次進度有變都會自動上傳；冇網照用得，有網嗰陣自動補傳。
+- 幾部機登入同一個帳戶就會共用進度（開 app 或者切返入 app 嗰陣更新）。
+- 「清除所有進度」會連雲端同其他裝置一齊清。
+- 登入要用 https（或者 localhost）同埋彈出視窗。如果加咗落主畫面之後登入唔到，先喺 Safari 開個網址登入一次。
 
 ## 喺 Mac 度開
 ```bash

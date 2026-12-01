@@ -203,6 +203,9 @@
   .small-btn { font-size: 18px; padding: 12px 22px; border-radius: 99px; background: var(--blue); margin: 4px 8px 4px 0; }
   .small-btn.danger { background: var(--pink); color: var(--pink-ink); }
   .small-btn.on { outline: 3px solid var(--teal); }
+  .small-btn[hidden] { display: none; }
+  #cloud-status { margin-bottom: 8px; }
+  #cloud-status small { color: var(--muted); }
   .xp, .particle { display: none; }
 
   /* ===== 方塊世界主題（html[data-theme="block"]）：像素材質、硬邊角、立體斜面；字型照用芫荽 ===== */
@@ -426,6 +429,13 @@
     <h3>📊 學習進度</h3>
     <div id="parent-summary"></div>
     <table id="parent-table"></table>
+  </div>
+  <div class="panel">
+    <h3>☁️ 雲端儲存</h3>
+    <div id="cloud-status"></div>
+    <button class="small-btn" id="login-btn" hidden>用 Google 登入</button>
+    <button class="small-btn" id="sync-btn" hidden>即刻同步</button>
+    <button class="small-btn danger" id="logout-btn" hidden>登出</button>
   </div>
   <div class="panel">
     <h3>🎨 外觀</h3>
@@ -766,15 +776,18 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // ---------- 儲存 ----------
 const STORE_KEY = 'jcl-v1';
+const freshState = () => ({ cards: {}, stickers: [], album: {}, albumV: 2, read: {}, sessions: 0 });
 function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
     if (s && s.cards) { s.read = s.read || {}; return s; }
   } catch (e) {}
-  return { cards: {}, stickers: [], album: {}, albumV: 2, read: {}, sessions: 0 };
+  return freshState();
 }
-function saveState() {
+// local = true：只寫落部機（雲端同步自己用）
+function saveState(local) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  if (!local) queueSync();
 }
 let state = loadState();
 const byChar = Object.fromEntries(ITEMS.map(x => [x.c, x]));
@@ -869,7 +882,7 @@ function show(id) {
   if (id === 'home') renderHome();
   if (id === 'words') renderWords();
   if (id === 'stickers') renderStickers();
-  if (id === 'parent') renderParent();
+  if (id === 'parent') { renderParent(); renderCloud(); }
   if (id !== 'lesson') speechSynthesis && speechSynthesis.cancel();
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
@@ -1272,15 +1285,143 @@ function renderParent() {
 }
 document.getElementById('test-voice').onclick = () => speak('你好！我哋一齊學中文字啦！');
 document.getElementById('reset-btn').onclick = () => {
-  if (confirm('確定要清除所有學習進度同貼紙？')) {
-    state = { cards: {}, stickers: [], album: {}, albumV: 2, read: {}, sessions: 0 };
+  if (confirm('確定要清除所有學習進度同貼紙？' + (cloud.user ? '\n雲端同其他裝置嘅進度都會一齊清除。' : ''))) {
+    // resetAt 等其他裝置同雲端都跟住清，唔會俾舊進度夾返入嚟
+    state = { ...freshState(), resetAt: Date.now() };
     saveState();
     renderParent();
   }
 };
 
+// ---------- 雲端儲存（Google 登入 + Firebase Firestore） ----------
+// 喺 Firebase console 開個 project，將 web app 嘅 config 貼落嚟（做法睇 README「雲端儲存」）。
+// 留返 null 就同以前一樣，進度淨係儲喺部機。呢啲 config 唔係密碼，可以公開。
+const FIREBASE_CONFIG = null;
+/* 例子：
+const FIREBASE_CONFIG = {
+  apiKey: 'AIza...',
+  authDomain: 'your-project.firebaseapp.com',
+  projectId: 'your-project',
+  appId: '1:1234567890:web:abcdef',
+};
+*/
+const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const UID_KEY = 'jcl-uid';   // 部機啲進度上次同邊個帳戶同步過
+const cloud = { fb: null, user: null, msg: '', syncing: false, again: false, timer: null, last: 0 };
+
+// 兩邊進度夾埋：每個字攞最近溫過嗰邊，貼紙同句子攞多嗰邊。清除過進度就以最新嗰次清除為準。
+function mergeState(a, b) {
+  if (!b || !b.cards) return a;
+  if ((a.resetAt || 0) !== (b.resetAt || 0)) return (a.resetAt || 0) > (b.resetAt || 0) ? a : b;
+  const seen = c => c.lastSeen || c.added || 0;
+  const m = { ...b, ...a, cards: { ...b.cards }, album: { ...(b.album || {}) }, read: { ...(b.read || {}) } };
+  for (const [k, n] of Object.entries(a.read || {})) m.read[k] = Math.max(n, m.read[k] || 0);
+  for (const [k, c] of Object.entries(a.cards)) if (!m.cards[k] || seen(c) >= seen(m.cards[k])) m.cards[k] = c;
+  for (const [k, n] of Object.entries(a.album || {})) m.album[k] = Math.max(n, m.album[k] || 0);
+  m.stickers = (b.stickers || []).length > (a.stickers || []).length ? b.stickers : a.stickers || [];
+  m.sessions = Math.max(a.sessions || 0, b.sessions || 0);
+  m.albumV = Math.min(a.albumV || 0, b.albumV || 0);
+  return m;
+}
+
+async function initCloud() {
+  if (!FIREBASE_CONFIG || cloud.fb) return;
+  try {
+    const [app, auth, fs] = await Promise.all(['app', 'auth', 'firestore-lite'].map(m => import(`${FIREBASE_SDK}firebase-${m}.js`)));
+    const a = app.initializeApp(FIREBASE_CONFIG);
+    cloud.fb = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
+    cloud.msg = '';
+    auth.onAuthStateChanged(cloud.fb.auth, u => { cloud.user = u; renderCloud(); if (u) syncNow(); });
+  } catch (e) {
+    cloud.msg = '連唔到雲端，有網嗰陣會再試。';
+  }
+  renderCloud();
+}
+
+// 進度有變就等 3 秒先上傳，唔使答一題傳一次
+function queueSync() {
+  if (!cloud.user) return;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(syncNow, 3000);
+}
+// 攞雲端 → 同部機夾埋 → 有唔同先寫返上去
+async function syncNow() {
+  clearTimeout(cloud.timer);
+  const { fb, user } = cloud;
+  if (!fb || !user) return;
+  if (cloud.syncing) { cloud.again = true; return; }
+  cloud.syncing = true; cloud.msg = '同步緊…'; renderCloud();
+  try {
+    const ref = fb.doc(fb.db, 'users', user.uid);
+    const snap = await fb.getDoc(ref);
+    if (cloud.user !== user) return;
+    const json = snap.exists() ? snap.data().json : null;
+    let remote = null;
+    try { remote = JSON.parse(json); } catch (e) {}
+    // 部機啲進度屬於另一個帳戶：唔好夾埋，直接換做呢個帳戶嘅
+    let owner = null;
+    try { owner = localStorage.getItem(UID_KEY); } catch (e) {}
+    const before = JSON.stringify(state);
+    state = owner && owner !== user.uid ? (remote && remote.cards ? remote : freshState()) : mergeState(state, remote);
+    state.read = state.read || {};
+    ensureAlbum();
+    const now = JSON.stringify(state);
+    saveState(true);
+    try { localStorage.setItem(UID_KEY, user.uid); } catch (e) {}
+    if (now !== json) await fb.setDoc(ref, { json: now, updatedAt: Date.now() });
+    cloud.last = Date.now(); cloud.msg = '';
+    // 雲端有新嘢就更新畫面（上緊堂就唔好郁）
+    const scr = document.querySelector('.screen.active').id;
+    if (now !== before && scr !== 'lesson') show(scr);
+  } catch (e) {
+    cloud.msg = navigator.onLine === false ? '而家冇網，有網嗰陣會自動同步。' : `同步唔到（${e.code || e.message}）`;
+  } finally {
+    cloud.syncing = false;
+    if (cloud.again) { cloud.again = false; queueSync(); }
+    renderCloud();
+  }
+}
+
+function renderCloud() {
+  const el = document.getElementById('cloud-status');
+  const set = (login, on) => {
+    document.getElementById('login-btn').hidden = !login;
+    document.getElementById('sync-btn').hidden = document.getElementById('logout-btn').hidden = !on;
+  };
+  if (!FIREBASE_CONFIG) { el.textContent = '未設定。進度而家淨係儲喺呢部機，設定方法睇 README「雲端儲存」。'; return set(false, false); }
+  if (!cloud.fb) { el.textContent = cloud.msg || '連接緊…'; return set(false, false); }
+  if (!cloud.user) { el.textContent = cloud.msg || '登入之後，進度會儲上雲端，換機或者清咗瀏覽器都唔會唔見。'; return set(true, false); }
+  el.textContent = `已登入：${cloud.user.email || cloud.user.displayName || 'Google 帳戶'}`;
+  const note = cloud.msg || (cloud.last ? `上次同步：${new Date(cloud.last).toLocaleTimeString('zh-HK', { hour: 'numeric', minute: '2-digit' })}` : '');
+  if (note) el.appendChild(Object.assign(document.createElement('small'), { textContent: `　${note}` }));
+  set(false, true);
+}
+document.getElementById('login-btn').onclick = async () => {
+  const { fb } = cloud;
+  const provider = new fb.GoogleAuthProvider();
+  try {
+    await fb.signInWithPopup(fb.auth, provider);
+  } catch (e) {
+    if (/popup-closed|cancelled-popup/.test(e.code)) return;
+    // 彈唔到視窗（例如加咗落主畫面）就改用跳轉
+    if (/popup-blocked|operation-not-supported/.test(e.code)) return fb.signInWithRedirect(fb.auth, provider).catch(() => {});
+    cloud.msg = `登入唔到（${e.code || e.message}）`; renderCloud();
+  }
+};
+document.getElementById('sync-btn').onclick = syncNow;
+document.getElementById('logout-btn').onclick = async () => {
+  if (!confirm('登出之後，進度仲會留喺呢部機，但唔會再儲上雲端。')) return;
+  await syncNow();
+  await cloud.fb.signOut(cloud.fb.auth);
+  cloud.msg = ''; renderCloud();
+};
+// 返嚟個 app 就攞最新進度；離開之前將未傳嘅傳埋
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' || cloud.timer) syncNow(); });
+addEventListener('online', () => cloud.fb ? syncNow() : initCloud());
+
 ensureAlbum();
 renderHome();
+initCloud();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
