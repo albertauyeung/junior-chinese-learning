@@ -1,0 +1,13 @@
+{
+  "appId": "dev.ayeung.juniorchinese",
+  "appName": "學字樂園",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": { "google": true, "facebook": false, "apple": false, "twitter": false }
+    }
+  }
+}

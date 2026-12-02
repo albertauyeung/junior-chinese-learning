@@ -49,6 +49,9 @@ python3 -m http.server 8765 --bind 0.0.0.0
 
 加咗落主畫面之後想攞最新版：長按 ⚙️ 入家長設定 →「其他」→「🔄 更新 app」（或者喺多工畫面掃走個 app 再開過）。
 
+**方法三：iOS app**
+睇 [`ios-app/README.md`](ios-app/README.md)。用 Xcode build，要用 Google 登入咗先用得。
+
 ## iPad 廣東話把聲
 如果家長設定顯示「搵唔到廣東話聲」：
 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（香港），下載一把聲（建議揀「增強版」，自然啲）。

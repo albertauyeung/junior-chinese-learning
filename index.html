@@ -203,7 +203,11 @@
   .small-btn { font-size: 18px; padding: 12px 22px; border-radius: 99px; background: var(--blue); margin: 4px 8px 4px 0; }
   .small-btn.danger { background: var(--pink); color: var(--pink-ink); }
   .small-btn.on { outline: 3px solid var(--teal); }
-  .small-btn[hidden] { display: none; }
+  .small-btn[hidden], .big-btn[hidden] { display: none; }
+  /* iOS app：未登入就遮住成個 app */
+  #gate { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 24px; text-align: center; }
+  #gate[hidden] { display: none; }
+  #gate-msg { font-size: 20px; color: var(--muted); max-width: 520px; line-height: 1.6; min-height: 1.6em; }
   #skip-level { font: inherit; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: inherit; margin: 8px 8px 4px 0; max-width: 100%; }
   #cloud-status { margin-bottom: 8px; }
   #cloud-status small { color: var(--muted); }
@@ -355,6 +359,13 @@
 </script>
 </head>
 <body>
+
+<!-- iOS app 登入閘：登入咗先用得 -->
+<div id="gate" hidden>
+  <div class="title">學字樂園</div>
+  <div id="gate-msg"></div>
+  <button class="big-btn blue" id="gate-login" hidden>用 Google 登入</button>
+</div>
 
 <!-- 主頁 -->
 <section id="home" class="screen active">
@@ -1346,7 +1357,10 @@ const FIREBASE_CONFIG = {
 };
 const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 const UID_KEY = 'jcl-uid';   // 部機啲進度上次同邊個帳戶同步過
-const cloud = { fb: null, user: null, msg: '', syncing: false, again: false, timer: null, last: 0 };
+const cloud = { fb: null, user: null, known: false, social: null, msg: '', syncing: false, again: false, timer: null, last: 0 };
+// 包成 iOS app（ios-app/，用 Capacitor）嗰陣：SDK 係跟 app 打包嘅（冇網都開到），用原生 Google 登入，而且要登入咗先用得
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+if (NATIVE) document.getElementById('gate').hidden = false;
 
 // 兩邊進度夾埋：每個字攞最近溫過嗰邊，貼紙同句子攞多嗰邊。清除過進度就以最新嗰次清除為準。
 function mergeState(a, b) {
@@ -1369,13 +1383,22 @@ function mergeState(a, b) {
 async function initCloud() {
   if (!FIREBASE_CONFIG || cloud.fb) return;
   try {
-    const [app, auth, fs] = await Promise.all(['app', 'auth', 'firestore-lite'].map(m => import(`${FIREBASE_SDK}firebase-${m}.js`)));
+    const native = NATIVE && await import('./native.js');
+    const [app, auth, fs] = native ? [native.app, native.auth, native.fs]
+      : await Promise.all(['app', 'auth', 'firestore-lite'].map(m => import(`${FIREBASE_SDK}firebase-${m}.js`)));
     const a = app.initializeApp(FIREBASE_CONFIG);
-    cloud.fb = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
+    // WKWebView 入面 getAuth() 會想開彈出視窗嗰套嘢，會卡住；淨係要 IndexedDB 記住登入就夠
+    const au = native ? auth.initializeAuth(a, { persistence: auth.indexedDBLocalPersistence }) : auth.getAuth(a);
+    cloud.fb = { ...auth, ...fs, auth: au, db: fs.getFirestore(a) };
     cloud.msg = '';
-    auth.onAuthStateChanged(cloud.fb.auth, u => { cloud.user = u; renderCloud(); if (u) syncNow(); });
+    auth.onAuthStateChanged(au, u => { cloud.user = u; cloud.known = true; renderCloud(); if (u) syncNow(); });
+    if (native) {
+      cloud.social = native.SocialLogin;
+      if (!native.IOS_CLIENT_ID) cloud.msg = '個 app 未設定 Google 登入（睇 ios-app/README.md）。';
+      else await cloud.social.initialize({ google: { iOSClientId: native.IOS_CLIENT_ID } });
+    }
   } catch (e) {
-    cloud.msg = '連唔到雲端，有網嗰陣會再試。';
+    cloud.msg = NATIVE ? `開唔到登入（${e.code || e.message}）` : '連唔到雲端，有網嗰陣會再試。';
   }
   renderCloud();
 }
@@ -1425,7 +1448,16 @@ async function syncNow() {
   }
 }
 
+function renderGate() {
+  if (!NATIVE) return;
+  document.getElementById('gate').hidden = !!cloud.user;
+  const ready = cloud.fb && cloud.known && cloud.social;
+  document.getElementById('gate-login').hidden = !ready;
+  document.getElementById('gate-msg').textContent = cloud.msg
+    || (!FIREBASE_CONFIG ? '個 app 未設定 Firebase。' : ready ? '請家長用 Google 帳戶登入，小朋友嘅進度會儲上雲端。' : '載入緊…');
+}
 function renderCloud() {
+  renderGate();
   const el = document.getElementById('cloud-status');
   const set = (login, on) => {
     document.getElementById('login-btn').hidden = !login;
@@ -1439,8 +1471,21 @@ function renderCloud() {
   if (note) el.appendChild(Object.assign(document.createElement('small'), { textContent: `　${note}` }));
   set(false, true);
 }
-document.getElementById('login-btn').onclick = async () => {
+document.getElementById('login-btn').onclick = document.getElementById('gate-login').onclick = async () => {
   const { fb } = cloud;
+  cloud.msg = '';
+  if (NATIVE) {
+    // Google 唔俾喺 app 內嵌嘅網頁度登入，要用原生登入攞 ID token，再交俾 Firebase
+    try {
+      const r = await cloud.social.login({ provider: 'google', options: { scopes: ['email', 'profile'] } });
+      const token = r && r.result && r.result.idToken;
+      if (!token) throw new Error('冇 ID token');
+      await fb.signInWithCredential(fb.auth, fb.GoogleAuthProvider.credential(token));
+    } catch (e) {
+      if (!/cancel/i.test(`${e.code} ${e.message}`)) cloud.msg = navigator.onLine === false ? '而家冇網，登入要上網。' : `登入唔到（${e.code || e.message}）`;
+    }
+    return renderCloud();
+  }
   const provider = new fb.GoogleAuthProvider();
   try {
     await fb.signInWithPopup(fb.auth, provider);
@@ -1453,8 +1498,9 @@ document.getElementById('login-btn').onclick = async () => {
 };
 document.getElementById('sync-btn').onclick = syncNow;
 document.getElementById('logout-btn').onclick = async () => {
-  if (!confirm('登出之後，進度仲會留喺呢部機，但唔會再儲上雲端。')) return;
+  if (!confirm(NATIVE ? '登出之後要再登入先用得返個 app。確定登出？' : '登出之後，進度仲會留喺呢部機，但唔會再儲上雲端。')) return;
   await syncNow();
+  if (cloud.social) await cloud.social.logout({ provider: 'google' }).catch(() => {});
   await cloud.fb.signOut(cloud.fb.auth);
   cloud.msg = ''; renderCloud();
 };
@@ -1464,8 +1510,11 @@ addEventListener('online', () => cloud.fb ? syncNow() : initCloud());
 
 ensureAlbum();
 renderHome();
+renderGate();
 initCloud();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+// iOS app 啲檔案跟 app 打包，唔使 service worker，亦唔使「更新 app」（更新要重新 build）
+if (NATIVE) document.getElementById('update-btn').hidden = true;
+else if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
