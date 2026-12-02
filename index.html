@@ -204,6 +204,7 @@
   .small-btn.danger { background: var(--pink); color: var(--pink-ink); }
   .small-btn.on { outline: 3px solid var(--teal); }
   .small-btn[hidden] { display: none; }
+  #skip-level { font: inherit; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: inherit; margin: 8px 8px 4px 0; max-width: 100%; }
   #cloud-status { margin-bottom: 8px; }
   #cloud-status small { color: var(--muted); }
   .xp, .particle { display: none; }
@@ -444,6 +445,10 @@
   </div>
   <div class="panel">
     <h3>⚙️ 其他</h3>
+    <div>喺第二度學過？由呢關開始，之前嘅關當學過（已有嘅進度唔會少）：</div>
+    <select id="skip-level"></select>
+    <button class="small-btn" id="skip-btn">由呢關開始</button>
+    <div style="margin-top:16px"></div>
     <button class="small-btn danger" id="reset-btn">清除所有進度</button>
   </div>
 </section>
@@ -849,14 +854,18 @@ function chime(good, notes = good ? [660, 880, 1320] : [300, 240], gap = 0.12) {
 
 // ---------- 主題 ----------
 const isBlock = () => document.documentElement.dataset.theme === 'block';
-function setTheme(t) {
+// 外觀跟帳戶走：pick = true 係家長自己揀嘅，記低時間，同步嗰陣以最新揀嗰次為準
+function setTheme(t, pick) {
+  if (pick) { state.theme = t; state.themeAt = Date.now(); saveState(); }
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('jcl-theme', t); } catch (e) {}
   document.querySelector('meta[name="theme-color"]').content = t === 'block' ? '#6fb6f0' : '#eeedeb';
   document.querySelectorAll('[data-pick-theme]').forEach(b => b.classList.toggle('on', b.dataset.pickTheme === t));
 }
-document.querySelectorAll('[data-pick-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.pickTheme)));
+document.querySelectorAll('[data-pick-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.pickTheme, true)));
 setTheme(document.documentElement.dataset.theme || '');
+// 未有外觀同步之前揀落嘅外觀：當係最舊嘅選擇
+if (state.theme === undefined && isBlock()) { state.theme = 'block'; state.themeAt = 1; }
 // 答啱嗰陣由個掣爆出方塊碎片
 function burst(el, colors) {
   const r = el.getBoundingClientRect();
@@ -1284,10 +1293,25 @@ function renderParent() {
     learned.map(x => { const c = state.cards[x.c]; return `<tr><td class="han">${x.c}</td><td>${c.box}/5</td><td>${c.right}</td><td>${c.wrong}</td><td>${fmt(c.due)}</td></tr>`; }).join('');
 }
 document.getElementById('test-voice').onclick = () => speak('你好！我哋一齊學中文字啦！');
+// 跳關：之前嘅關未學嘅字當學過（中等程度，未來三個禮拜分批溫返），嗰啲關嘅貼紙頁貼滿。
+// added: 0 等如「冇真正溫過」，同步嗰陣如果另一部機有真嘅紀錄，會用返真嗰個。
+const skipSel = document.getElementById('skip-level');
+skipSel.innerHTML = LEVELS.map((L, i) => i ? `<option value="${i}">第 ${i + 1} 關：${L.name}</option>` : '').join('');
+document.getElementById('skip-btn').onclick = () => {
+  const to = +skipSel.value;
+  const todo = ITEMS.filter(x => x.lv < to && !state.cards[x.c]);
+  if (!todo.length) return alert(`第 ${to + 1} 關之前嘅字已經學晒喇。`);
+  if (!confirm(`第 1 至 ${to} 關有 ${todo.length} 個字／詞語未學，會當做學過，之後由第 ${to + 1} 關開始學新字。確定？`)) return;
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  todo.forEach((x, i) => state.cards[x.c] = { box: 3, due: d0.getTime() + (1 + i % 21) * DAY, right: 0, wrong: 0, added: 0 });
+  for (let lv = 0; lv < to; lv++) if (PAGES[lv]) missing(PAGES[lv]).forEach(s => state.album[s] = 1);
+  saveState();
+  renderParent();
+};
 document.getElementById('reset-btn').onclick = () => {
   if (confirm('確定要清除所有學習進度同貼紙？' + (cloud.user ? '\n雲端同其他裝置嘅進度都會一齊清除。' : ''))) {
     // resetAt 等其他裝置同雲端都跟住清，唔會俾舊進度夾返入嚟
-    state = { ...freshState(), resetAt: Date.now() };
+    state = { ...freshState(), resetAt: Date.now(), ...(state.themeAt ? { theme: state.theme, themeAt: state.themeAt } : {}) };
     saveState();
     renderParent();
   }
@@ -1317,6 +1341,9 @@ function mergeState(a, b) {
   for (const [k, n] of Object.entries(a.album || {})) m.album[k] = Math.max(n, m.album[k] || 0);
   m.stickers = (b.stickers || []).length > (a.stickers || []).length ? b.stickers : a.stickers || [];
   m.sessions = Math.max(a.sessions || 0, b.sessions || 0);
+  const t = (b.themeAt || 0) > (a.themeAt || 0) ? b : a;
+  delete m.theme; delete m.themeAt;
+  if (t.themeAt) { m.theme = t.theme; m.themeAt = t.themeAt; }
   m.albumV = Math.min(a.albumV || 0, b.albumV || 0);
   return m;
 }
@@ -1361,6 +1388,7 @@ async function syncNow() {
     const before = JSON.stringify(state);
     state = owner && owner !== user.uid ? (remote && remote.cards ? remote : freshState()) : mergeState(state, remote);
     state.read = state.read || {};
+    if (state.themeAt && (state.theme || '') !== (document.documentElement.dataset.theme || '')) setTheme(state.theme || '');
     ensureAlbum();
     const now = JSON.stringify(state);
     saveState(true);
