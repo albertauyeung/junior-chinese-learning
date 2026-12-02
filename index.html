@@ -1294,17 +1294,14 @@ document.getElementById('reset-btn').onclick = () => {
 };
 
 // ---------- 雲端儲存（Google 登入 + Firebase Firestore） ----------
-// 喺 Firebase console 開個 project，將 web app 嘅 config 貼落嚟（做法睇 README「雲端儲存」）。
-// 留返 null 就同以前一樣，進度淨係儲喺部機。呢啲 config 唔係密碼，可以公開。
-const FIREBASE_CONFIG = null;
-/* 例子：
+// 喺 Firebase console 開個 project，web app 嘅 config（做法睇 README「雲端儲存」）。
+// 改做 null 就同以前一樣，進度淨係儲喺部機。呢啲 config 唔係密碼，可以公開。
 const FIREBASE_CONFIG = {
-  apiKey: 'AIza...',
-  authDomain: 'your-project.firebaseapp.com',
-  projectId: 'your-project',
-  appId: '1:1234567890:web:abcdef',
+  apiKey: 'AIzaSyAwl2CQGEeQvLRu8rc-DOgZ7ZKLYraq8I0',
+  authDomain: 'junior-chinese-learning.firebaseapp.com',
+  projectId: 'junior-chinese-learning',
+  appId: '1:864899782440:web:23dc2de42509011510a21d',
 };
-*/
 const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 const UID_KEY = 'jcl-uid';   // 部機啲進度上次同邊個帳戶同步過
 const cloud = { fb: null, user: null, msg: '', syncing: false, again: false, timer: null, last: 0 };
