@@ -379,27 +379,30 @@ private struct RewardView: View {
 
     var body: some View {
         let fresh = [reward.sticker] + reward.extra
-        ScrollView {
-            VStack(spacing: 2.4 * u) {
-                TitleText(text: title, size: 7 * u)
-                Text(reward.sticker)
-                    .font(.system(size: 20 * u))
-                    .scaleEffect(shown ? 1 : 0.1)
-                    .rotationEffect(.degrees(shown ? 0 : -40))
-                ForEach(reward.strips, id: \.self) { page in
-                    StickerStrip(page: page, fresh: fresh, shown: shown)
+        VStack(spacing: 2 * u) {
+            ScrollView {
+                VStack(spacing: 2 * u) {
+                    TitleText(text: title, size: 6.5 * u)
+                    Text(reward.sticker)
+                        .font(.system(size: 15 * u))
+                        .scaleEffect(shown ? 1 : 0.1)
+                        .rotationEffect(.degrees(shown ? 0 : -40))
+                    ForEach(reward.strips, id: \.self) { page in
+                        StickerStrip(page: page, fresh: fresh, shown: shown)
+                    }
                 }
-                Button {
-                    Sound.shared.tap()
-                    onHome()
-                } label: { Text("返主頁") }
-                    .buttonStyle(BlockButtonStyle(color: Palette.grass, size: 4.6))
-                    .padding(.top, 1 * u)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 1 * u)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 2 * u)
+            .scrollBounceBehavior(.basedOnSize)
+            // 個掣唔跟住捲，幾時都撳到
+            Button {
+                Sound.shared.tap()
+                onHome()
+            } label: { Text("返主頁") }
+                .buttonStyle(BlockButtonStyle(color: Palette.grass, size: 4.6))
+                .padding(.bottom, 1 * u)
         }
-        .scrollBounceBehavior(.basedOnSize)
         .overlay { Confetti() }
         .onAppear {
             withAnimation(.spring(duration: 0.7, bounce: 0.55).delay(0.15)) { shown = true }

@@ -19,6 +19,9 @@ jobs:
         run: |
           which xcodegen || brew install xcodegen
           xcodegen generate
+          # repo 入面嗰份 project 應該同生成出嚟嘅一樣（唔同就係加減咗檔案但未更新）
+          git status --porcelain -- . | sed 's/^/::warning::project out of date: /' || true
+          git diff --stat -- . || true
       - uses: actions/cache@v4
         with:
           path: ios/.spm
@@ -75,7 +78,7 @@ jobs:
       - name: Emit generated project
         run: |
           echo "###PROJECT"
-          tar czf - LearnHanzi.xcodeproj | base64
+          COPYFILE_DISABLE=1 tar czf - LearnHanzi.xcodeproj LearnHanzi/Info.plist | base64
           echo "###END"
       - uses: actions/upload-artifact@v4
         if: always()
