@@ -52,16 +52,26 @@ jobs:
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          for s in gate home intro quiz sentence reward words stickers parent; do
+          shot() {  # shot <名> <畫面> [其他參數]
+            name=$1; shift; screen=$1; shift
             xcrun simctl terminate "$UDID" dev.ayeung.juniorchinese 2>/dev/null || true
-            xcrun simctl launch "$UDID" dev.ayeung.juniorchinese -demo $s
-            sleep 6
-            xcrun simctl io "$UDID" screenshot "shots/$s.png"
-            sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$s.png" --out "shots/$s.jpg" >/dev/null
-            echo "###SHOT $s"
-            base64 -i "shots/$s.jpg"
+            pid=$(xcrun simctl launch "$UDID" dev.ayeung.juniorchinese -demo $screen "$@" | awk '{print $NF}')
+            sleep 7
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$name.png" --out "shots/$name.jpg" >/dev/null
+            echo "###SHOT $name"
+            base64 -i "shots/$name.jpg"
             echo "###END"
-          done
+            # 畫面出唔到（卡住）就睇吓個 app 做緊乜
+            if [ "$(stat -f %z "shots/$name.jpg")" -lt 25000 ]; then
+              echo "=== $name looks blank, sampling pid $pid ==="
+              sample "$pid" 2 -file "shots/$name.sample.txt" >/dev/null 2>&1 || true
+              sed -n '/Call graph/,/Total number/p' "shots/$name.sample.txt" | cut -c1-220 | head -90
+              ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tail -5
+            fi
+          }
+          for s in gate home intro quiz sentence reward words stickers parent; do shot $s $s; done
+          for s in home intro quiz sentence reward words; do shot $s-land $s -landscape; done
       - name: Emit generated project
         run: |
           echo "###PROJECT"
@@ -72,5 +82,5 @@ jobs:
         with:
           name: ios-build
           path: |
-            ios/shots/*.png
+            ios/shots/*
             ios/build.log

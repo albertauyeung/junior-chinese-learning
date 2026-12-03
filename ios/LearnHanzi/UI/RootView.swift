@@ -33,6 +33,13 @@ struct RootView: View {
             .environment(\.unit, min(geo.size.width, geo.size.height) / 100 * (geo.size.width < geo.size.height ? 1.25 : 1))
         }
         .preferredColorScheme(.light)
+        .onAppear {
+            // 截圖用：打橫
+            if AppConfig.landscape {
+                let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+                scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            }
+        }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         // 登入咗、或者返嚟個 app：攞最新進度
@@ -61,6 +68,8 @@ enum AppConfig {
         guard let i = args.firstIndex(of: "-demo"), i + 1 < args.count else { return nil }
         return args[i + 1]
     }()
+
+    static let landscape = ProcessInfo.processInfo.arguments.contains("-landscape")
 
     static var demoScreen: Screen {
         switch demo {

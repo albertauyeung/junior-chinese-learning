@@ -25,12 +25,13 @@ struct ParentView: View {
                 }
                 .frame(maxWidth: 90 * u)
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, 12 * u)
+                .padding(.bottom, 2 * u)
             }
             .scrollIndicators(.hidden)
         }
         .padding(.horizontal, 3 * u)
         .padding(.top, 2 * u)
+        .padding(.bottom, WorldBackground.ground * u)
         .onAppear {
             Sound.shared.pickVoice()
             skipTo = min(max(store.currentLevel + 1, 1), store.curriculum.levels.count - 1)

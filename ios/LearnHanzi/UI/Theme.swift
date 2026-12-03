@@ -232,9 +232,13 @@ struct XPBar: View {
 
 /// 天空、像素雲、草地
 struct WorldBackground: View {
+    @Environment(\.unit) private var u
+    /// 地面高度（單位）。有捲動內容嘅畫面底部要留返咁多位
+    static let ground: CGFloat = 9
+
     var body: some View {
         GeometryReader { geo in
-            let ground = max(44, geo.size.height * 0.085)
+            let ground = Self.ground * u
             ZStack(alignment: .bottom) {
                 LinearGradient(colors: [Palette.skyTop, Palette.sky, Color(hex: 0xBFE3FA)], startPoint: .top, endPoint: .bottom)
                 TimelineView(.animation(minimumInterval: 1.0 / 20)) { timeline in
@@ -242,12 +246,12 @@ struct WorldBackground: View {
                         let t = timeline.date.timeIntervalSinceReferenceDate
                         let px = max(8, size.width / 110)
                         // 太陽
-                        let sun = CGRect(x: size.width * 0.82, y: size.height * 0.07, width: px * 7, height: px * 7)
+                        let sun = CGRect(x: size.width - px * 9, y: px * 2.5, width: px * 6, height: px * 6)
                         ctx.fill(Path(sun.insetBy(dx: -px, dy: -px)), with: .color(Color(hex: 0xFFF3A8).opacity(0.5)))
                         ctx.fill(Path(sun), with: .color(Color(hex: 0xFFE45C)))
                         // 雲：慢慢飄，出咗界就由另一邊返嚟
                         let clouds: [(x: Double, y: Double, w: Int, speed: Double)] = [
-                            (0.10, 0.10, 9, 6), (0.55, 0.18, 12, 4), (0.30, 0.30, 7, 8), (0.85, 0.36, 10, 5),
+                            (0.10, 0.13, 9, 6), (0.55, 0.20, 12, 4), (0.30, 0.31, 7, 8), (0.85, 0.37, 10, 5),
                         ]
                         for c in clouds {
                             let span = Double(size.width + px * 16)

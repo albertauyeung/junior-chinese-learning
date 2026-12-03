@@ -74,13 +74,14 @@ struct WordsView: View {
                             }
                         }
                     }
-                    .padding(.bottom, 12 * u)
+                    .padding(.bottom, 2 * u)
                 }
                 .scrollIndicators(.hidden)
             }
         }
         .padding(.horizontal, 3 * u)
         .padding(.top, 2 * u)
+        .padding(.bottom, WorldBackground.ground * u)
     }
 }
 
@@ -197,7 +198,7 @@ struct StickersView: View {
                             grid { ForEach(legacy, id: \.key) { StickerSlot(emoji: $0.key, count: $0.value, size: 13 * u) } }
                         }
                     }
-                    .padding(.bottom, 12 * u)
+                    .padding(.bottom, 2 * u)
                 }
                 .scrollIndicators(.hidden)
                 .onAppear { if top > 0 { proxy.scrollTo(top, anchor: .top) } }
@@ -205,6 +206,7 @@ struct StickersView: View {
         }
         .padding(.horizontal, 3 * u)
         .padding(.top, 2 * u)
+        .padding(.bottom, WorldBackground.ground * u)
     }
 
     @ViewBuilder

@@ -35,7 +35,7 @@ struct LessonView: View {
         }
         .padding(.horizontal, 3 * u)
         .padding(.top, 2 * u)
-        .padding(.bottom, 9 * u)
+        .padding(.bottom, WorldBackground.ground * u)
         .onAppear(perform: start)
         .onDisappear { Sound.shared.stopSpeaking() }
     }
@@ -111,7 +111,10 @@ private struct IntroStep: View {
             Badge(text: item.isWord ? "新詞語！" : "新字！")
             Button {
                 Sound.shared.speak(item.say)
-                pulse.toggle()
+                withAnimation(.spring(duration: 0.15)) { pulse = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    withAnimation(.spring(duration: 0.3, bounce: 0.6)) { pulse = false }
+                }
             } label: {
                 Panel(padding: 3) {
                     VStack(spacing: 0) {
@@ -127,8 +130,7 @@ private struct IntroStep: View {
             }
             .buttonStyle(.plain)
             .scaleEffect(shown ? 1 : 0.6)
-            .rotationEffect(.degrees(pulse ? 2 : -2))
-            .animation(.spring(duration: 0.3, bounce: 0.7), value: pulse)
+            .scaleEffect(pulse ? 1.05 : 1)
             .accessibilityLabel(item.c)
 
             Text("撳個字再聽多次 👆")
@@ -276,30 +278,12 @@ private struct SentenceStep: View {
         let chars = Array(sentence.t).map(String.init)
         VStack(spacing: 3 * u) {
             Badge(text: isNew ? "新句子！" : "讀句子")
-            // 每個字都撳得：聽單字
-            HStack(spacing: 1 * u) {
-                ForEach(chars.indices, id: \.self) { i in
-                    let c = chars[i]
-                    if store.curriculum.byChar[c] != nil {
-                        Button {
-                            Sound.shared.speak(c)
-                        } label: {
-                            Text(c)
-                                .font(.learn(10 * u))
-                                .foregroundStyle(Palette.ink)
-                                .frame(width: 13 * u, height: 14 * u)
-                                .background(BlockFace(color: Palette.card, gui: true))
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        Text(c)
-                            .font(.learn(9 * u))
-                            .foregroundStyle(.white)
-                            .hardShadow()
-                    }
-                }
+            // 每個字都撳得：聽單字。闊度唔夠就用細一級
+            ViewThatFits(in: .horizontal) {
+                row(chars, tile: 13 * u)
+                row(chars, tile: 10.5 * u)
+                row(chars, tile: 8 * u)
             }
-            .minimumScaleFactor(0.5)
 
             HStack(spacing: 2 * u) {
                 Button {
@@ -326,6 +310,33 @@ private struct SentenceStep: View {
         }
         .onAppear {
             Sound.shared.speak(isNew ? "你識讀一句新句子喇！試吓讀出嚟。" : "試吓讀出呢句。", after: 0.35)
+        }
+    }
+
+    private func row(_ chars: [String], tile: CGFloat) -> some View {
+        HStack(spacing: tile * 0.08) {
+            ForEach(chars.indices, id: \.self) { i in
+                let c = chars[i]
+                if store.curriculum.byChar[c] != nil {
+                    Button {
+                        Sound.shared.speak(c)
+                    } label: {
+                        Text(c)
+                            .font(.learn(tile * 0.77))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: tile, height: tile * 1.08)
+                            .background(BlockFace(color: Palette.card, gui: true))
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    // 標點
+                    Text(c)
+                        .font(.learn(tile * 0.6))
+                        .foregroundStyle(.white)
+                        .hardShadow()
+                        .frame(width: tile * 0.5)
+                }
+            }
         }
     }
 
