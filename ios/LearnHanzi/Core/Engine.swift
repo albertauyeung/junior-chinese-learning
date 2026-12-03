@@ -1,0 +1,213 @@
+import Foundation
+
+/// 一堂入面嘅一步
+enum Step: Equatable {
+    case intro(Item)                          // 介紹新字
+    case quiz(Item)                           // 聽讀音揀字
+    case sentence(Sentence, isNew: Bool)      // 讀句子揀圖
+}
+
+struct Lesson {
+    var steps: [Step]
+    var i = 0
+    var retried: Set<String> = []
+    var introduced: Set<String>
+    var startLevel: Int
+    var current: Step? { i < steps.count ? steps[i] : nil }
+    var fraction: Double { steps.isEmpty ? 1 : Double(i) / Double(steps.count) }
+}
+
+/// 上完一堂嘅獎勵
+struct Reward: Equatable {
+    var sticker: String
+    var page: StickerPage         // 貼紙貼咗喺邊一頁
+    var extra: [String]           // 過關嗰陣一次過貼滿嘅其他貼紙
+    var fromLevel: Int
+    var levelUp: Bool
+    var pageDone: Bool
+    var left: Int                 // 嗰頁仲差幾多張
+    var strips: [StickerPage]     // 要顯示嘅頁
+    var duplicate: Bool           // 全部貼滿之後再攞到嘅重複貼紙
+}
+
+/// 學習邏輯（間隔重溫、砌一堂、貼紙）。唔掂 UI，方便測試。
+enum Engine {
+    static let newPerSession = 3
+    static let maxReviews = 6
+    static let intervals = [0, 1, 2, 4, 7, 14]     // 日，box 0...5
+    static let day = 24 * 60 * 60 * 1000
+    static let praise = ["好叻呀！", "啱喇！", "好嘢！", "叻叻豬！", "答啱咗！"]
+
+    static func nowMs() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
+
+    static func learned(_ p: Progress, _ cur: Curriculum) -> [Item] { cur.items.filter { p.cards[$0.c] != nil } }
+
+    /// 而家喺邊一關：第一個未學嘅字所屬嘅關（全部學晒就係 levels.count）
+    static func currentLevel(_ p: Progress, _ cur: Curriculum) -> Int {
+        cur.items.first { p.cards[$0.c] == nil }?.lv ?? cur.levels.count
+    }
+
+    /// 學過嘅最遠一關
+    static func reachedLevel(_ p: Progress, _ cur: Curriculum) -> Int {
+        max(currentLevel(p, cur), learned(p, cur).map(\.lv).max() ?? 0)
+    }
+
+    static func canRead(_ t: String, _ p: Progress, extra: Set<String> = []) -> Bool {
+        t.filter { !Curriculum.punctuation.contains($0) }.allSatisfy { p.cards[String($0)] != nil || extra.contains(String($0)) }
+    }
+
+    static func missing(_ page: StickerPage, _ p: Progress) -> [String] { page.s.filter { (p.album[$0] ?? 0) == 0 } }
+
+    static func stickerCount(_ p: Progress) -> Int { p.album.values.reduce(0, +) }
+
+    // MARK: 砌一堂
+
+    static func buildLesson(_ p: Progress, _ cur: Curriculum, now: Int = nowMs()) -> Lesson {
+        let due = Array(learned(p, cur)
+            .filter { (p.cards[$0.c]?.due ?? 0) <= now }
+            .sorted { (p.cards[$0.c]?.due ?? 0) < (p.cards[$1.c]?.due ?? 0) }
+            .prefix(maxReviews))
+        let nNew = due.count >= maxReviews ? 1 : newPerSession
+        // 按次序揀新字；詞語要入面每個字都學過（或者今堂先學）先揀
+        var fresh: [Item] = []
+        for x in cur.items {
+            if fresh.count >= nNew { break }
+            if p.cards[x.c] != nil { continue }
+            if x.isWord && !x.c.allSatisfy({ ch in p.cards[String(ch)] != nil || fresh.contains { $0.c == String(ch) } }) { continue }
+            fresh.append(x)
+        }
+        // 冇新字又冇要溫嘅字：溫最弱嗰幾個
+        var review = due
+        if fresh.isEmpty && due.isEmpty {
+            review = Array(learned(p, cur).sorted { (p.cards[$0.c]?.box ?? 0) < (p.cards[$1.c]?.box ?? 0) }.prefix(5))
+        }
+        var steps: [Step] = fresh.map { .intro($0) }
+        // 新字之間穿插溫書，新字考兩次
+        steps += (review + fresh).shuffled().map { .quiz($0) }
+        steps += fresh.shuffled().map { .quiz($0) }
+        // 最後讀一句：未讀過嘅優先（按次序），冇就溫讀得最少嗰幾句
+        let extra = Set(fresh.map(\.c))
+        let readable = cur.sentences.filter { canRead($0.t, p, extra: extra) }
+        if !readable.isEmpty {
+            let unseen = readable.filter { (p.read[$0.t] ?? 0) == 0 }
+            if let first = unseen.first {
+                steps.append(.sentence(first, isNew: true))
+            } else {
+                let least = readable.map { p.read[$0.t] ?? 0 }.min() ?? 0
+                if let pick = readable.filter({ (p.read[$0.t] ?? 0) == least }).randomElement() {
+                    steps.append(.sentence(pick, isNew: false))
+                }
+            }
+        }
+        return Lesson(steps: steps, introduced: extra, startLevel: currentLevel(p, cur))
+    }
+
+    /// 揀字題嘅三個選項：字配字、詞語配詞語；干擾項優先用識咗嘅
+    static func quizOptions(for item: Item, _ p: Progress, _ cur: Curriculum, introduced: Set<String>) -> [Item] {
+        let same = cur.items.filter { $0.c != item.c && $0.isWord == item.isWord }
+        let known = same.filter { p.cards[$0.c] != nil || introduced.contains($0.c) }.shuffled()
+        var pool = known
+        if pool.count < 2 { pool += same.filter { !(p.cards[$0.c] != nil || introduced.contains($0.c)) }.shuffled() }
+        return ([item] + pool.prefix(2)).shuffled()
+    }
+
+    /// 讀句子題嘅三幅圖
+    static func sentenceOptions(for s: Sentence, _ cur: Curriculum) -> [Sentence] {
+        ([s] + cur.sentences.filter { $0.e != s.e }.shuffled().prefix(2)).shuffled()
+    }
+
+    // MARK: 記錄
+
+    static func learn(_ item: Item, _ p: inout Progress, now: Int = nowMs()) {
+        if p.cards[item.c] == nil { p.cards[item.c] = Card(box: 0, due: now, added: now) }
+    }
+
+    static func record(_ c: String, correct: Bool, _ p: inout Progress, now: Int = nowMs(), calendar: Calendar = .current) {
+        guard var card = p.cards[c] else { return }
+        defer { p.cards[c] = card }
+        // 同一堂已經答過就唔再升級，避免一堂內跳太多級
+        if let last = card.lastSeen, last > 0, now - last < 60 * 60 * 1000, correct {
+            card.right += 1
+            card.lastSeen = now
+            return
+        }
+        if correct {
+            card.right += 1
+            card.box = min(card.box + 1, intervals.count - 1)
+        } else {
+            card.wrong += 1
+            card.box = max(0, card.box - 2)
+        }
+        // 到期時間設喺嗰日朝早，等佢第日一開就見到
+        card.due = card.box == 0 ? now : startOfDay(now + intervals[card.box] * day, calendar)
+        card.lastSeen = now
+    }
+
+    static func startOfDay(_ ms: Int, _ calendar: Calendar = .current) -> Int {
+        let d = calendar.startOfDay(for: Date(timeIntervalSince1970: Double(ms) / 1000))
+        return Int(d.timeIntervalSince1970 * 1000)
+    }
+
+    static func readSentence(_ s: Sentence, _ p: inout Progress) {
+        p.read[s.t] = (p.read[s.t] ?? 0) + 1
+    }
+
+    // MARK: 貼紙
+
+    /// 上完一堂：貼一張貼紙喺而家呢關嗰頁；嗰頁滿咗就去驚喜頁；過關就成頁貼滿。
+    static func finishLesson(_ lesson: Lesson, _ p: inout Progress, _ cur: Curriculum) -> Reward {
+        let from = lesson.startLevel, to = currentLevel(p, cur)
+        let home: StickerPage? = from < cur.pages.count ? cur.pages[from] : nil
+        let page: StickerPage
+        if let home, !missing(home, p).isEmpty { page = home }
+        else if !missing(cur.bonus, p).isEmpty { page = cur.bonus }
+        else { page = home ?? cur.bonus }
+        let gaps = missing(page, p)
+        let sticker = (gaps.isEmpty ? page.s : gaps).randomElement() ?? "⭐"
+        p.album[sticker] = (p.album[sticker] ?? 0) + 1
+        var extra: [String] = []
+        if to > from {
+            for lv in from..<min(to, cur.pages.count) {
+                for s in missing(cur.pages[lv], p) { p.album[s] = 1; extra.append(s) }
+            }
+        }
+        p.sessions += 1
+        let levelUp = to > from
+        var strips = [page]
+        if levelUp, let home, home != page { strips.insert(home, at: 0) }
+        let left = missing(page, p).count
+        let count = p.album[sticker] ?? 1
+        return Reward(sticker: sticker, page: page, extra: extra, fromLevel: from, levelUp: levelUp,
+                      pageDone: left == 0 && (!extra.isEmpty || count == 1), left: left, strips: strips, duplicate: count > 1)
+    }
+
+    // MARK: 家長工具
+
+    /// 跳關：之前嘅關未學嘅字當學過（中等程度，未來三個禮拜分批溫返），嗰啲關嘅貼紙頁貼滿。
+    /// added = 0 等如「冇真正溫過」，同步嗰陣如果另一部機有真嘅紀錄，會用返真嗰個。
+    @discardableResult
+    static func skip(toLevel to: Int, _ p: inout Progress, _ cur: Curriculum, now: Int = nowMs()) -> Int {
+        let todo = cur.items.filter { $0.lv < to && p.cards[$0.c] == nil }
+        let d0 = startOfDay(now)
+        for (i, x) in todo.enumerated() {
+            p.cards[x.c] = Card(box: 3, due: d0 + (1 + i % 21) * day, added: 0)
+        }
+        for lv in 0..<min(to, cur.pages.count) {
+            for s in missing(cur.pages[lv], p) { p.album[s] = 1 }
+        }
+        return todo.count
+    }
+
+    static func unlearnedCount(before to: Int, _ p: Progress, _ cur: Curriculum) -> Int {
+        cur.items.filter { $0.lv < to && p.cards[$0.c] == nil }.count
+    }
+
+    /// 清除進度。resetAt 等其他裝置同雲端都跟住清，唔會俾舊進度夾返入嚟。
+    static func reset(_ p: inout Progress, now: Int = nowMs()) {
+        var fresh = Progress()
+        fresh.resetAt = now
+        fresh.theme = p.theme
+        fresh.themeAt = p.themeAt
+        p = fresh
+    }
+}
