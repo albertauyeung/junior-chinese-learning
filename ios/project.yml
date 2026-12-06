@@ -1,6 +1,10 @@
 # XcodeGen 設定。LearnHanzi.xcodeproj 係由呢個檔生成嘅（`xcodegen generate`），
 # 加減檔案之後要重新生成；淨係改 Swift 檔內容就唔使。
 name: LearnHanzi
+settings:
+  base:
+    # 簽名用嘅開發團隊；TestFlight workflow 靠佢。重新生成 project 都要保留
+    DEVELOPMENT_TEAM: KWFTC63GM3
 options:
   bundleIdPrefix: dev.ayeung
   deploymentTarget:
