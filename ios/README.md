@@ -66,3 +66,22 @@ xcodegen generate
 ## 自動 build
 `.github/workflows/ios.yml`：每次 push 改到 `ios/`，GitHub 會喺 macOS 機度 build、行測試，再喺 iPad 模擬器影每個畫面嘅截圖（去 Actions 嗰次 run 下載 `ios-build`）。
 開 app 加參數 `-demo home`（或者 `quiz`、`words`…）會唔使登入、用示範進度，係俾截圖用嘅。
+
+## 自動上 TestFlight
+`.github/workflows/testflight.yml`：`main` 每次有 `ios/` 嘅改動，GitHub 會 build 一個 release 版，簽名之後上載去 TestFlight（都可以喺 Actions 度手動撳 Run workflow）。
+build 號自動用 UTC 時間（例如 `202612061053`）；版本號（`MARKETING_VERSION`）要改就改 `project.yml` 同 project。
+
+只需要設定一次：
+1. [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) → Users and Access → Integrations → App Store Connect API → Team Keys → 新增一條 key，Access 揀 **Admin**（要呢個權限先用到 Apple 雲端管理嘅發佈證書）。下載 `AuthKey_XXXXXXXXXX.p8`（只可以下載一次），記低 Key ID 同頁頂嘅 Issuer ID。
+2. 將佢哋放入 GitHub secrets（喺 repo 資料夾行；或者去 repo → Settings → Secrets and variables → Actions 手動加）：
+   ```bash
+   gh secret set ASC_KEY_ID
+   ```
+   ```bash
+   gh secret set ASC_ISSUER_ID
+   ```
+   ```bash
+   gh secret set ASC_KEY_P8 < ~/Downloads/AuthKey_XXXXXXXXXX.p8
+   ```
+
+個 `.p8` 檔唔好放入 repo。

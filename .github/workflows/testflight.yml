@@ -1,0 +1,67 @@
+# main 一有 iOS 嘅改動，就 build 一個 release 版上載去 TestFlight。
+# 要喺 repo 嘅 Settings → Secrets and variables → Actions 設定三個 secret（詳情睇 ios/README.md）：
+#   ASC_KEY_ID、ASC_ISSUER_ID、ASC_KEY_P8（App Store Connect API key）
+name: TestFlight
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/testflight.yml']
+  workflow_dispatch:
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::未設定 ASC_KEY_ID／ASC_ISSUER_ID／ASC_KEY_P8 呢三個 secret（睇 ios/README.md）"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          # build 號要一次大過一次：用 UTC 時間（年月日時分）
+          echo "BUILD_NUMBER=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ios/.spm
+          key: spm-${{ hashFiles('ios/project.yml') }}
+      - name: Archive
+        run: |
+          set +e
+          # 呢步唔簽名（部機冇證書）；下一步上載嗰陣先用 Apple 雲端管理嘅發佈證書簽
+          xcodebuild archive -project LearnHanzi.xcodeproj -scheme LearnHanzi \
+            -destination 'generic/platform=iOS' -archivePath build/LearnHanzi.xcarchive \
+            -derivedDataPath build -clonedSourcePackagesDirPath .spm -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > archive.log 2>&1
+          status=$?
+          grep -E "error:|error :|\*\* ARCHIVE" archive.log | sort -u | head -100
+          tail -15 archive.log
+          exit $status
+      - name: Sign and upload to TestFlight
+        run: |
+          xcodebuild -exportArchive -archivePath build/LearnHanzi.xcarchive \
+            -exportOptionsPlist ci/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "已上載 build $BUILD_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
