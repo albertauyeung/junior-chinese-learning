@@ -87,7 +87,7 @@ enum AppConfig {
         let now = Engine.nowMs()
         Engine.skip(toLevel: 2, &p, cur, now: now)
         for (i, item) in cur.items.filter({ $0.lv == 2 }).prefix(9).enumerated() {
-            p.cards[item.c] = Card(box: i % 6, due: now + (i % 3 == 0 ? -1 : Engine.day), right: i, wrong: i % 2, added: now, lastSeen: now - 2 * 60 * 60 * 1000)
+            p.cards[item.c] = Card(box: i % 6, due: now + (i % 3 == 0 ? -1 : Engine.day), right: i, wrong: i % 2, added: now - 3 * Engine.day, lastSeen: now - 2 * 60 * 60 * 1000)
         }
         for s in cur.pages[2].s.prefix(7) { p.album[s] = 1 }
         for s in cur.sentences.prefix(3) { p.read[s.t] = 1 }
