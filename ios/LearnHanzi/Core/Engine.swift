@@ -403,6 +403,53 @@ enum Engine {
         return TestResult(score: score, total: total, medal: medal, gems: gems, newBest: newBest, stats: stats)
     }
 
+    // MARK: 遊戲同故事書
+
+    /// 鑽石全部記喺小測驗嘅成績度（遊戲、故事書攞到嘅都加埋入去）
+    static func addGems(_ n: Int, _ p: inout Progress) {
+        guard n > 0 else { return }
+        var stats = p.test ?? TestStats()
+        stats.gems += n
+        p.test = stats
+    }
+
+    static func gems(_ p: Progress) -> Int { p.test?.gems ?? 0 }
+
+    static let whackRounds = 10
+
+    /// 打地鼠：每答啱兩個（第一下就打中先計）一粒鑽石
+    static func whackGems(score: Int) -> Int { (score + 1) / 2 }
+
+    static let matchPairs = 6
+
+    /// 配對遊戲用嘅字：學過嘅入面隨機揀，圖要個個唔同（唔係就分唔到邊張配邊張）
+    static func matchItems(_ p: Progress, _ cur: Curriculum, count: Int = matchPairs) -> [Item] {
+        var out: [Item] = []
+        for x in learned(p, cur).shuffled() where !out.contains(where: { $0.e == x.e }) {
+            out.append(x)
+            if out.count == count { break }
+        }
+        return out
+    }
+
+    /// 配對：完成有 3 粒鑽石，揭錯唔多過 6 次再多 2 粒
+    static func matchGems(misses: Int) -> Int { 3 + (misses <= 6 ? 2 : 0) }
+
+    /// 學晒頭 lv 關就睇得嗰本書（入面嘅字全部學過）
+    static func unlocked(_ story: Story, _ p: Progress, _ cur: Curriculum) -> Bool {
+        currentLevel(p, cur) >= story.lv
+    }
+
+    /// 讀完一本書：第一次 5 粒鑽石，之後每次 1 粒
+    @discardableResult
+    static func finishStory(_ story: Story, _ p: inout Progress) -> Int {
+        let before = p.books[story.id] ?? 0
+        p.books[story.id] = before + 1
+        let gems = before == 0 ? 5 : 1
+        addGems(gems, &p)
+        return gems
+    }
+
     // MARK: 家長工具
 
     /// 跳關：之前嘅關未學嘅字當學過（中等程度，未來三個禮拜分批溫返），嗰啲關嘅貼紙頁貼滿。

@@ -68,7 +68,7 @@ jobs:
             base64 -i "shots/$name.jpg"
             echo "###END"
           }
-          for s in home intro quiz picture sentence reward test testpic testresult words stickers parent; do shot $s $s; done
+          for s in home whack match stories story storyend test; do shot $s $s; done
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i hanzi || echo "no crash reports"
       - name: Emit generated project
         run: |

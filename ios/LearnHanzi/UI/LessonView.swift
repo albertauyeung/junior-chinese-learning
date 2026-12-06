@@ -328,15 +328,9 @@ private struct SentenceStep: View {
     }
 
     var body: some View {
-        let chars = Array(sentence.t).map(String.init)
         VStack(spacing: 3 * u) {
             Badge(text: isNew ? "新句子！" : "讀句子")
-            // 每個字都撳得：聽單字。闊度唔夠就用細一級
-            ViewThatFits(in: .horizontal) {
-                row(chars, tile: 13 * u)
-                row(chars, tile: 10.5 * u)
-                row(chars, tile: 8 * u)
-            }
+            SentenceRow(text: sentence.t)
 
             HStack(spacing: 2 * u) {
                 Button {
@@ -366,6 +360,39 @@ private struct SentenceStep: View {
         }
     }
 
+    private func pick(_ o: Sentence) {
+        guard !done, !wrong.contains(o.t) else { return }
+        if o == sentence {
+            done = true
+            Sound.shared.chime(true)
+            onRight()
+            Sound.shared.speak((Engine.praise.randomElement() ?? "好叻呀！") + sentence.t, after: 0.2)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: onNext)
+        } else {
+            wrong.insert(o.t)
+            Sound.shared.chime(false)
+            Sound.shared.speak("再試吓。" + sentence.t, after: 0.4)
+        }
+    }
+}
+
+/// 一句句子，逐個字一格，每個字都撳得（聽單字）。闊度唔夠就自動用細一級。上堂同故事書共用。
+struct SentenceRow: View {
+    @EnvironmentObject private var store: Store
+    @Environment(\.unit) private var u
+    let text: String
+
+    var body: some View {
+        let chars = Array(text).map(String.init)
+        ViewThatFits(in: .horizontal) {
+            row(chars, tile: 13 * u)
+            row(chars, tile: 10.5 * u)
+            row(chars, tile: 8 * u)
+            row(chars, tile: 6.4 * u)
+            row(chars, tile: 5.2 * u)
+        }
+    }
+
     private func row(_ chars: [String], tile: CGFloat) -> some View {
         HStack(spacing: tile * 0.08) {
             ForEach(chars.indices, id: \.self) { i in
@@ -390,21 +417,6 @@ private struct SentenceStep: View {
                         .frame(width: tile * 0.5)
                 }
             }
-        }
-    }
-
-    private func pick(_ o: Sentence) {
-        guard !done, !wrong.contains(o.t) else { return }
-        if o == sentence {
-            done = true
-            Sound.shared.chime(true)
-            onRight()
-            Sound.shared.speak((Engine.praise.randomElement() ?? "好叻呀！") + sentence.t, after: 0.2)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: onNext)
-        } else {
-            wrong.insert(o.t)
-            Sound.shared.chime(false)
-            Sound.shared.speak("再試吓。" + sentence.t, after: 0.4)
         }
     }
 }

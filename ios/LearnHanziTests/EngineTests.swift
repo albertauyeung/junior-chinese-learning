@@ -143,6 +143,63 @@ final class EngineTests: XCTestCase {
         }
     }
 
+    func testStoriesOnlyUseCharactersLearnedByThen() {
+        let art = Art.shared
+        XCTAssertEqual(Library.stories.count, 9)
+        for story in Library.stories {
+            let known = Set(cur.items.filter { $0.lv < story.lv && !$0.isWord }.map(\.c))
+            XCTAssertFalse(story.pages.isEmpty)
+            for text in [story.title] + story.pages.map(\.t) {
+                for ch in text where !Curriculum.punctuation.contains(ch) {
+                    XCTAssertTrue(known.contains(String(ch)), "《\(story.title)》「\(text)」用咗未學嘅字 \(ch)")
+                }
+            }
+            for page in story.pages {
+                XCTAssertNotNil(art.backgrounds[page.bg])
+                for piece in page.s {
+                    let rows = art.sprites[piece.n]
+                    XCTAssertNotNil(rows, "冇 \(piece.n) 呢幅圖")
+                    XCTAssertTrue(piece.x >= 0 && piece.x + (rows?.first?.count ?? 0) <= art.w && piece.b <= art.h, "\(piece.n) 出咗界")
+                }
+            }
+        }
+        XCTAssertNotNil(art.sprites["mole"])
+    }
+
+    func testStoriesUnlockByLevelAndGiveGems() {
+        var p = Progress()
+        let first = Library.stories[0]
+        XCTAssertFalse(Engine.unlocked(first, p, cur))
+        Engine.skip(toLevel: first.lv, &p, cur, now: now)
+        XCTAssertTrue(Engine.unlocked(first, p, cur))
+        XCTAssertFalse(Engine.unlocked(Library.stories[1], p, cur))
+        XCTAssertEqual(Engine.finishStory(first, &p), 5, "第一次讀完 5 粒")
+        XCTAssertEqual(Engine.finishStory(first, &p), 1)
+        XCTAssertEqual(p.books[first.id], 2)
+        XCTAssertEqual(Engine.gems(p), 6)
+        // 同步：讀過嘅書攞多嗰邊，寫出嚟再讀要一樣
+        var q = Progress()
+        q.books[first.id] = 5
+        XCTAssertEqual(Progress.merge(p, q).books[first.id], 5)
+        XCTAssertEqual(Progress.decode(p.encoded()), p)
+    }
+
+    func testGameItemsAndGems() {
+        var p = Progress()
+        Engine.skip(toLevel: 4, &p, cur, now: now)
+        let items = Engine.matchItems(p, cur)
+        XCTAssertEqual(items.count, Engine.matchPairs)
+        XCTAssertEqual(Set(items.map(\.e)).count, items.count, "配對嘅圖要個個唔同")
+        XCTAssertEqual(Engine.matchGems(misses: 2), 5)
+        XCTAssertEqual(Engine.matchGems(misses: 9), 3)
+        XCTAssertEqual(Engine.whackGems(score: 10), 5)
+        XCTAssertEqual(Engine.whackGems(score: 0), 0)
+        Engine.addGems(4, &p)
+        Engine.addGems(0, &p)
+        XCTAssertEqual(p.test?.gems, 4)
+        XCTAssertEqual(p.test?.taken, 0)
+    }
+
     func testRecordMovesBoxesAndDueDates() {
         var p = Progress()
         let item = cur.items[0]

@@ -79,10 +79,11 @@ struct Progress: Codable, Equatable {
     var theme: String?                   // 網頁版嘅外觀設定，app 唔用但要原樣留低
     var themeAt: Int?
     var test: TestStats?                 // 小測驗成績（未玩過就冇）
+    var books: [String: Int] = [:]       // 故事書 id → 讀完幾多次
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case cards, stickers, album, albumV, read, sessions, resetAt, theme, themeAt, test }
+    enum CodingKeys: String, CodingKey { case cards, stickers, album, albumV, read, sessions, resetAt, theme, themeAt, test, books }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -96,6 +97,7 @@ struct Progress: Codable, Equatable {
         theme = try? c.decode(String.self, forKey: .theme)
         themeAt = c.number(.themeAt)
         test = try? c.decode(TestStats.self, forKey: .test)
+        books = c.numberMap(.books)
     }
 
     static func decode(_ json: String?) -> Progress? {
@@ -133,6 +135,8 @@ struct Progress: Codable, Equatable {
         m.theme = t.theme
         m.themeAt = t.themeAt
         m.test = TestStats.merge(a.test, b.test)
+        m.books = b.books
+        for (k, n) in a.books { m.books[k] = max(n, m.books[k] ?? 0) }
         return m
     }
 }
