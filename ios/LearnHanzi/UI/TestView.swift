@@ -101,19 +101,21 @@ private struct ScoreRow: View {
     let current: Int?
 
     var body: some View {
-        HStack(spacing: 0.8 * u) {
+        HStack(spacing: 0.6 * u) {
             ForEach(0..<total, id: \.self) { i in
                 ZStack {
                     BlockFace(color: i == current ? Palette.gold : Color(hex: 0x2B2B2B), border: 3)
                     if i < answers.count {
                         if answers[i] {
-                            Gem(size: 3 * u)
+                            Gem(size: 2.6 * u)
                         } else {
-                            Text("✕").font(.block(3 * u)).foregroundStyle(Color(hex: 0xFF8A80))
+                            Text("✕").font(.block(2.6 * u)).foregroundStyle(Color(hex: 0xFF8A80))
                         }
                     }
                 }
-                .frame(width: 5.2 * u, height: 5.2 * u)
+                // 直向畫面窄，格仔要識縮
+                .aspectRatio(1, contentMode: .fit)
+                .frame(minWidth: 3 * u, maxWidth: 5.2 * u)
             }
         }
         .accessibilityLabel("第 \((current ?? total - 1) + 1) 條，共 \(total) 條")

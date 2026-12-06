@@ -30,6 +30,7 @@
 		AAD1DE141FDDB088AF93D7DD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C6537AC17E878B61B07F04AE /* Assets.xcassets */; };
 		B6AAF26B74CB4B40184DB8E3 /* curriculum.json in Resources */ = {isa = PBXBuildFile; fileRef = 5CCA9BD72961A99244245E3D /* curriculum.json */; };
 		D2FF81AA8F0EB49E58FC9952 /* GateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9233F4C221003C00EB08A7FD /* GateView.swift */; };
+		E5361C55594B6C045BEFD4F8 /* TestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC20FE77644C064B89CD7B6 /* TestView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,18 +48,19 @@
 		1C17D4CC690395B9E7715DE3 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		1E9D324712B661D52C1F1CB1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		22933CE03406AD53E718ACE2 /* LearnHanziApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnHanziApp.swift; sourceTree = "<group>"; };
-		4069825517230B8B2659EDA8 /* LearnHanzi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LearnHanzi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4069825517230B8B2659EDA8 /* LearnHanzi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LearnHanzi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D9E81F17961CD230DA0EBCC /* LessonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonView.swift; sourceTree = "<group>"; };
 		5CCA9BD72961A99244245E3D /* curriculum.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = curriculum.json; sourceTree = "<group>"; };
 		5F29AFC6FD25D793156AFD33 /* EngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineTests.swift; sourceTree = "<group>"; };
 		6764CB7951348B91060B14F0 /* Progress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Progress.swift; sourceTree = "<group>"; };
+		6FC20FE77644C064B89CD7B6 /* TestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestView.swift; sourceTree = "<group>"; };
 		7279702F7042EB6637D6FF64 /* Curriculum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Curriculum.swift; sourceTree = "<group>"; };
 		73C498D413E28A5A3D2C58E5 /* Iansui-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Iansui-Regular.ttf"; sourceTree = "<group>"; };
 		76B557FFA50580F077F9E667 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
 		77ABB43D3E7EA1ABBF948C4D /* Sound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sound.swift; sourceTree = "<group>"; };
 		9233F4C221003C00EB08A7FD /* GateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GateView.swift; sourceTree = "<group>"; };
 		9D1488B8B506D579867CAF15 /* Iansui-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Iansui-OFL.txt"; sourceTree = "<group>"; };
-		A655A0D59BCC5F896B7F3AB7 /* LearnHanziTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LearnHanziTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A655A0D59BCC5F896B7F3AB7 /* LearnHanziTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LearnHanziTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B457E2DB7976F40E229D6362 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		BF0F2961DB0D73515DBE12EF /* CollectionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViews.swift; sourceTree = "<group>"; };
 		C6537AC17E878B61B07F04AE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -164,6 +166,7 @@
 				4D9E81F17961CD230DA0EBCC /* LessonView.swift */,
 				F1076CF095CEFD0D44DA50E4 /* ParentView.swift */,
 				1E9D324712B661D52C1F1CB1 /* RootView.swift */,
+				6FC20FE77644C064B89CD7B6 /* TestView.swift */,
 				1C17D4CC690395B9E7715DE3 /* Theme.swift */,
 			);
 			path = UI;
@@ -220,6 +223,8 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
 			};
 			buildConfigurationList = 9CC884C1C3F236CD0FF328DE /* Build configuration list for PBXProject "LearnHanzi" */;
 			developmentRegion = "zh-Hant";
@@ -286,6 +291,7 @@
 				406317E565A74EAD7AD22370 /* RootView.swift in Sources */,
 				8045740E8CEC0F958FDDB586 /* Sound.swift in Sources */,
 				03DE243FC65B42062614FD5C /* Store.swift in Sources */,
+				E5361C55594B6C045BEFD4F8 /* TestView.swift in Sources */,
 				7635A86E112C5EAD3390FB04 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -308,7 +314,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LearnHanzi/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -394,7 +399,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LearnHanzi/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -470,7 +474,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -489,7 +492,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
