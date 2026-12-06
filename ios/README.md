@@ -64,8 +64,8 @@ xcodegen generate
 ```
 
 ## 自動 build
-`.github/workflows/ios.yml`：每次 push 改到 `ios/`，GitHub 會喺 macOS 機度 build、行測試，再喺 iPad 模擬器影每個畫面嘅截圖（去 Actions 嗰次 run 下載 `ios-build`）。
-開 app 加參數 `-demo home`（或者 `quiz`、`words`…）會唔使登入、用示範進度，係俾截圖用嘅。
+`.github/workflows/ios.yml`：每次 push 改到 `ios/`，GitHub 會喺 macOS 機度 build、行測試，再喺 iPad 模擬器試開一次 app 睇有冇 crash（build log 喺 Actions 嗰次 run 下載 `ios-build`）。
+開 app 加參數 `-demo home`（或者 `quiz`、`words`…）會唔使登入、用示範進度，方便喺模擬器直接睇某個畫面。
 
 ## 自動上 TestFlight
 `.github/workflows/testflight.yml`：`main` 每次有 `ios/` 嘅改動，GitHub 會 build 一個 release 版，簽名之後上載去 TestFlight（都可以喺 Actions 度手動撳 Run workflow）。

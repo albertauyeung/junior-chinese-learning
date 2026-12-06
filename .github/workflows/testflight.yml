@@ -5,7 +5,8 @@ name: TestFlight
 on:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/testflight.yml']
+    # 淨係改說明文件（.md）唔使出新 build
+    paths: ['ios/**', '!ios/**/*.md']
   workflow_dispatch:
 concurrency:
   group: testflight
