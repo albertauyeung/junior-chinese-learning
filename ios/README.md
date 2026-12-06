@@ -54,6 +54,21 @@ project.yml               XcodeGen 設定（LearnHanzi.xcodeproj 由佢生成）
 改 `LearnHanzi/Resources/curriculum.json`：`levels[].chars` 加字、`levels[].words` 加詞語、`sentences` 加句子。
 詞語同句子入面每個字都要喺之前出現過（單元測試會檢查）。新增嘅最好加喺後面，已經學緊嘅進度先唔會亂。
 
+注意：**唔好喺已經有人學緊嘅關加新字／詞語**。「而家第幾關」係睇第一個未學嘅字喺邊關，
+喺舊關加字會令學到後面嘅小朋友跌返去嗰關（故事書都會鎖返）。改例詞（`say`）同圖（`e`）就冇問題；新字加喺最後或者開新一關。
+
+## 改故事書同插畫
+
+故事書嘅句子、每頁嘅場景同所有像素圖都喺 `tools/make_art.py`。改完行：
+
+```bash
+python3 ios/tools/make_art.py --preview /tmp/art
+```
+
+會寫出 `LearnHanzi/Resources/art.json` 同 `stories.json`，並喺 `/tmp/art` 畫 PNG 出嚟睇（要 Pillow）。
+每本書只可以用解鎖嗰關之前學過嘅字，用錯會即刻報錯。
+
+
 ## 加減 Swift 檔之後
 `LearnHanzi.xcodeproj` 係由 `project.yml` 生成嘅。淨係改檔案內容唔使理；加咗或者刪咗檔案，可以喺 Xcode 度直接加，或者：
 ```bash
