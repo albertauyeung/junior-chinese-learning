@@ -11,24 +11,30 @@
 		01E5E9383D268DD4F589727F /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 11DA946355AC8D0D584848E2 /* GoogleSignIn */; };
 		03DE243FC65B42062614FD5C /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = B457E2DB7976F40E229D6362 /* Store.swift */; };
 		084AF2BE120679C672911A2F /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = E9BBE85E3EF4654058C135FC /* GoogleService-Info.plist */; };
+		3B472C6F9EF2A4E0A92B464E /* art.json in Resources */ = {isa = PBXBuildFile; fileRef = E62E6A47C3AA89508A68F40D /* art.json */; };
 		406317E565A74EAD7AD22370 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E9D324712B661D52C1F1CB1 /* RootView.swift */; };
 		42A27325DAF232A84C0D84EC /* EngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F29AFC6FD25D793156AFD33 /* EngineTests.swift */; };
 		5578587727C419A4F83ACE62 /* LearnHanziApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22933CE03406AD53E718ACE2 /* LearnHanziApp.swift */; };
+		5C2D7320C0812BA15BB19F4C /* GameViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F98A4FA11F03BBC556B76F3 /* GameViews.swift */; };
 		5CBD690D2ACB7A42767E829C /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B557FFA50580F077F9E667 /* Engine.swift */; };
 		5EF12DF3395AA3F67650F27D /* CollectionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0F2961DB0D73515DBE12EF /* CollectionViews.swift */; };
 		5EFAFE248180C2C5928403A1 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = C6C1EE3282F0DE382BE0BE02 /* FirebaseFirestore */; };
 		5FF26907438AF1F2209D5067 /* LessonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9E81F17961CD230DA0EBCC /* LessonView.swift */; };
 		639C36208955BE334E5DDDB6 /* Curriculum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7279702F7042EB6637D6FF64 /* Curriculum.swift */; };
 		65CDA4B7A53AE352A207A6F7 /* Iansui-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9D1488B8B506D579867CAF15 /* Iansui-OFL.txt */; };
+		692C14A9BFFB9E3BA356BB67 /* StoryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45D85CE802965C4787853E04 /* StoryViews.swift */; };
 		6B660DBB1F009B707C9FEF72 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B381EFBC8CBD6559D815BFC /* HomeView.swift */; };
 		7635A86E112C5EAD3390FB04 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C17D4CC690395B9E7715DE3 /* Theme.swift */; };
 		8045740E8CEC0F958FDDB586 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77ABB43D3E7EA1ABBF948C4D /* Sound.swift */; };
+		808A45E970725110FC1B3D32 /* PixelArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773FE14644356CD9A6E1D51C /* PixelArt.swift */; };
 		8CD6E50B4CFC695E45DC49B5 /* Progress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6764CB7951348B91060B14F0 /* Progress.swift */; };
 		99C5CB46B69E491498454B82 /* Cloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A3CCB6E5696E31AF0F4AFB /* Cloud.swift */; };
+		9AF89B8F33C7135208CEBB27 /* Stories.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D926C59896191ED48C8C84 /* Stories.swift */; };
 		9CC6788FD638C27E80FA41DB /* Iansui-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 73C498D413E28A5A3D2C58E5 /* Iansui-Regular.ttf */; };
 		A944DB2C3EEFDA9CAAA1B906 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 7E45556C0519E398EE9F0DEC /* FirebaseAuth */; };
 		AAD1DE141FDDB088AF93D7DD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C6537AC17E878B61B07F04AE /* Assets.xcassets */; };
 		B6AAF26B74CB4B40184DB8E3 /* curriculum.json in Resources */ = {isa = PBXBuildFile; fileRef = 5CCA9BD72961A99244245E3D /* curriculum.json */; };
+		BF05BF767CC901CBC707E8C5 /* stories.json in Resources */ = {isa = PBXBuildFile; fileRef = D96441E28CA86517366A8868 /* stories.json */; };
 		D2FF81AA8F0EB49E58FC9952 /* GateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9233F4C221003C00EB08A7FD /* GateView.swift */; };
 		E5361C55594B6C045BEFD4F8 /* TestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC20FE77644C064B89CD7B6 /* TestView.swift */; };
 /* End PBXBuildFile section */
@@ -49,6 +55,7 @@
 		1E9D324712B661D52C1F1CB1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		22933CE03406AD53E718ACE2 /* LearnHanziApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnHanziApp.swift; sourceTree = "<group>"; };
 		4069825517230B8B2659EDA8 /* LearnHanzi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LearnHanzi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		45D85CE802965C4787853E04 /* StoryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryViews.swift; sourceTree = "<group>"; };
 		4D9E81F17961CD230DA0EBCC /* LessonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonView.swift; sourceTree = "<group>"; };
 		5CCA9BD72961A99244245E3D /* curriculum.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = curriculum.json; sourceTree = "<group>"; };
 		5F29AFC6FD25D793156AFD33 /* EngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineTests.swift; sourceTree = "<group>"; };
@@ -57,14 +64,19 @@
 		7279702F7042EB6637D6FF64 /* Curriculum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Curriculum.swift; sourceTree = "<group>"; };
 		73C498D413E28A5A3D2C58E5 /* Iansui-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Iansui-Regular.ttf"; sourceTree = "<group>"; };
 		76B557FFA50580F077F9E667 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		773FE14644356CD9A6E1D51C /* PixelArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelArt.swift; sourceTree = "<group>"; };
 		77ABB43D3E7EA1ABBF948C4D /* Sound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sound.swift; sourceTree = "<group>"; };
 		9233F4C221003C00EB08A7FD /* GateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GateView.swift; sourceTree = "<group>"; };
 		9D1488B8B506D579867CAF15 /* Iansui-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Iansui-OFL.txt"; sourceTree = "<group>"; };
+		9F98A4FA11F03BBC556B76F3 /* GameViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViews.swift; sourceTree = "<group>"; };
 		A655A0D59BCC5F896B7F3AB7 /* LearnHanziTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LearnHanziTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B457E2DB7976F40E229D6362 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		BF0F2961DB0D73515DBE12EF /* CollectionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViews.swift; sourceTree = "<group>"; };
+		C4D926C59896191ED48C8C84 /* Stories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stories.swift; sourceTree = "<group>"; };
 		C6537AC17E878B61B07F04AE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CB73C97C0370934057160291 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D96441E28CA86517366A8868 /* stories.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = stories.json; sourceTree = "<group>"; };
+		E62E6A47C3AA89508A68F40D /* art.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = art.json; sourceTree = "<group>"; };
 		E9BBE85E3EF4654058C135FC /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		F1076CF095CEFD0D44DA50E4 /* ParentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentView.swift; sourceTree = "<group>"; };
 		F1A3CCB6E5696E31AF0F4AFB /* Cloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cloud.swift; sourceTree = "<group>"; };
@@ -107,9 +119,11 @@
 		413BC4C7426853B6B820CFC5 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				E62E6A47C3AA89508A68F40D /* art.json */,
 				5CCA9BD72961A99244245E3D /* curriculum.json */,
 				9D1488B8B506D579867CAF15 /* Iansui-OFL.txt */,
 				73C498D413E28A5A3D2C58E5 /* Iansui-Regular.ttf */,
+				D96441E28CA86517366A8868 /* stories.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -139,6 +153,7 @@
 				6764CB7951348B91060B14F0 /* Progress.swift */,
 				77ABB43D3E7EA1ABBF948C4D /* Sound.swift */,
 				B457E2DB7976F40E229D6362 /* Store.swift */,
+				C4D926C59896191ED48C8C84 /* Stories.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -161,11 +176,14 @@
 			isa = PBXGroup;
 			children = (
 				BF0F2961DB0D73515DBE12EF /* CollectionViews.swift */,
+				9F98A4FA11F03BBC556B76F3 /* GameViews.swift */,
 				9233F4C221003C00EB08A7FD /* GateView.swift */,
 				1B381EFBC8CBD6559D815BFC /* HomeView.swift */,
 				4D9E81F17961CD230DA0EBCC /* LessonView.swift */,
 				F1076CF095CEFD0D44DA50E4 /* ParentView.swift */,
+				773FE14644356CD9A6E1D51C /* PixelArt.swift */,
 				1E9D324712B661D52C1F1CB1 /* RootView.swift */,
+				45D85CE802965C4787853E04 /* StoryViews.swift */,
 				6FC20FE77644C064B89CD7B6 /* TestView.swift */,
 				1C17D4CC690395B9E7715DE3 /* Theme.swift */,
 			);
@@ -224,6 +242,12 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					1E51906B4B41E226897D6009 = {
+						DevelopmentTeam = KWFTC63GM3;
+					};
+					A4DE16807CB2EDCE5335F026 = {
+						DevelopmentTeam = KWFTC63GM3;
+					};
 				};
 			};
 			buildConfigurationList = 9CC884C1C3F236CD0FF328DE /* Build configuration list for PBXProject "LearnHanzi" */;
@@ -259,7 +283,9 @@
 				084AF2BE120679C672911A2F /* GoogleService-Info.plist in Resources */,
 				65CDA4B7A53AE352A207A6F7 /* Iansui-OFL.txt in Resources */,
 				9CC6788FD638C27E80FA41DB /* Iansui-Regular.ttf in Resources */,
+				3B472C6F9EF2A4E0A92B464E /* art.json in Resources */,
 				B6AAF26B74CB4B40184DB8E3 /* curriculum.json in Resources */,
+				BF05BF767CC901CBC707E8C5 /* stories.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -282,15 +308,19 @@
 				5EF12DF3395AA3F67650F27D /* CollectionViews.swift in Sources */,
 				639C36208955BE334E5DDDB6 /* Curriculum.swift in Sources */,
 				5CBD690D2ACB7A42767E829C /* Engine.swift in Sources */,
+				5C2D7320C0812BA15BB19F4C /* GameViews.swift in Sources */,
 				D2FF81AA8F0EB49E58FC9952 /* GateView.swift in Sources */,
 				6B660DBB1F009B707C9FEF72 /* HomeView.swift in Sources */,
 				5578587727C419A4F83ACE62 /* LearnHanziApp.swift in Sources */,
 				5FF26907438AF1F2209D5067 /* LessonView.swift in Sources */,
 				00FC7EB5E7E4821DFFBEF10C /* ParentView.swift in Sources */,
+				808A45E970725110FC1B3D32 /* PixelArt.swift in Sources */,
 				8CD6E50B4CFC695E45DC49B5 /* Progress.swift in Sources */,
 				406317E565A74EAD7AD22370 /* RootView.swift in Sources */,
 				8045740E8CEC0F958FDDB586 /* Sound.swift in Sources */,
 				03DE243FC65B42062614FD5C /* Store.swift in Sources */,
+				9AF89B8F33C7135208CEBB27 /* Stories.swift in Sources */,
+				692C14A9BFFB9E3BA356BB67 /* StoryViews.swift in Sources */,
 				E5361C55594B6C045BEFD4F8 /* TestView.swift in Sources */,
 				7635A86E112C5EAD3390FB04 /* Theme.swift in Sources */,
 			);
@@ -314,7 +344,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LearnHanzi/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -365,6 +394,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = KWFTC63GM3;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -400,7 +430,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LearnHanzi/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -451,6 +480,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = KWFTC63GM3;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -476,7 +506,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -495,7 +524,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = KWFTC63GM3;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

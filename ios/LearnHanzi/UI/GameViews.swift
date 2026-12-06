@@ -247,7 +247,8 @@ private struct MoleHole: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!up)
+        // 唔用 disabled：空窿撳落去冇反應就得，唔好變灰
+        .allowsHitTesting(up)
         .overlay { if state == .right { Burst() } }
         .onAppear { shown = item }
         .onChange(of: item) { _, new in if let new { shown = new } }
