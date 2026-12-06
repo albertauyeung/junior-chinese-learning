@@ -156,11 +156,12 @@ private struct IntroStep: View {
 // MARK: 揀字
 
 /// 一個選項嘅狀態
-private enum ChoiceState { case idle, right, wrong }
+enum ChoiceState { case idle, right, wrong }
 
-private struct ChoiceTile<Label: View>: View {
+struct ChoiceTile<Label: View>: View {
     @Environment(\.unit) private var u
     var state: ChoiceState
+    var celebrate = true          // 啱嗰陣爆碎片（小測驗答錯之後顯示正確答案就唔爆）
     var action: () -> Void
     @ViewBuilder var label: Label
     @State private var shakes: CGFloat = 0
@@ -177,7 +178,7 @@ private struct ChoiceTile<Label: View>: View {
         .modifier(Shake(animatableData: shakes))
         .opacity(state == .wrong ? 0.55 : 1)
         .scaleEffect(state == .right ? 1.06 : 1)
-        .overlay { if state == .right { Burst() } }
+        .overlay { if state == .right && celebrate { Burst() } }
         .animation(.spring(duration: 0.3, bounce: 0.5), value: state)
         .onChange(of: state) { _, new in
             if new == .wrong { withAnimation(.linear(duration: 0.45)) { shakes += 1 } }

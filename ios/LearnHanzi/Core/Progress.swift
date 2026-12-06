@@ -29,6 +29,44 @@ struct Card: Codable, Equatable {
     var seen: Int { lastSeen ?? added ?? 0 }
 }
 
+/// 小測驗嘅累積成績同獎勵
+struct TestStats: Codable, Equatable {
+    var taken = 0       // 玩過幾多次
+    var gems = 0        // 累積鑽石
+    var gold = 0        // 金、銀、銅牌各攞過幾多次
+    var silver = 0
+    var bronze = 0
+    var best = 0        // 最高分
+
+    init() {}
+
+    enum CodingKeys: String, CodingKey { case taken, gems, gold, silver, bronze, best }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        taken = c.number(.taken) ?? 0
+        gems = c.number(.gems) ?? 0
+        gold = c.number(.gold) ?? 0
+        silver = c.number(.silver) ?? 0
+        bronze = c.number(.bronze) ?? 0
+        best = c.number(.best) ?? 0
+    }
+
+    /// 兩部機夾埋：每樣攞大嗰個
+    static func merge(_ a: TestStats?, _ b: TestStats?) -> TestStats? {
+        guard let a else { return b }
+        guard let b else { return a }
+        var m = TestStats()
+        m.taken = max(a.taken, b.taken)
+        m.gems = max(a.gems, b.gems)
+        m.gold = max(a.gold, b.gold)
+        m.silver = max(a.silver, b.silver)
+        m.bronze = max(a.bronze, b.bronze)
+        m.best = max(a.best, b.best)
+        return m
+    }
+}
+
 /// 成個學習進度。格式同網頁版存喺 Firestore 嘅 JSON 一樣。
 struct Progress: Codable, Equatable {
     var cards: [String: Card] = [:]
@@ -40,10 +78,11 @@ struct Progress: Codable, Equatable {
     var resetAt: Int?                    // 上次清除進度嘅時間
     var theme: String?                   // 網頁版嘅外觀設定，app 唔用但要原樣留低
     var themeAt: Int?
+    var test: TestStats?                 // 小測驗成績（未玩過就冇）
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case cards, stickers, album, albumV, read, sessions, resetAt, theme, themeAt }
+    enum CodingKeys: String, CodingKey { case cards, stickers, album, albumV, read, sessions, resetAt, theme, themeAt, test }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -56,6 +95,7 @@ struct Progress: Codable, Equatable {
         resetAt = c.number(.resetAt)
         theme = try? c.decode(String.self, forKey: .theme)
         themeAt = c.number(.themeAt)
+        test = try? c.decode(TestStats.self, forKey: .test)
     }
 
     static func decode(_ json: String?) -> Progress? {
@@ -92,6 +132,7 @@ struct Progress: Codable, Equatable {
         let t = (b.themeAt ?? 0) > (a.themeAt ?? 0) ? b : a
         m.theme = t.theme
         m.themeAt = t.themeAt
+        m.test = TestStats.merge(a.test, b.test)
         return m
     }
 }

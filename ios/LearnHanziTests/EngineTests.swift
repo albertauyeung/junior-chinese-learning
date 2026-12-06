@@ -150,6 +150,74 @@ final class EngineTests: XCTestCase {
         XCTAssertNil(SavedLesson(lesson, now: now).restore(Progress(), cur, now: now))
     }
 
+    func testTestHasTenQuestionsFromLearnedItems() {
+        var p = Progress()
+        Engine.skip(toLevel: 3, &p, cur, now: now)
+        let known = Set(Engine.learned(p, cur).map(\.c))
+        for _ in 0..<20 {
+            let qs = Engine.buildTest(p, cur, now: now)
+            XCTAssertEqual(qs.count, 10)
+            XCTAssertEqual(Set(qs.map(\.item.c)).count, 10, "學咗夠多字就唔重複")
+            for q in qs {
+                XCTAssertTrue(known.contains(q.item.c), "淨係考學過嘅")
+                XCTAssertEqual(q.options.count, 3)
+                XCTAssertTrue(q.options.contains(q.item))
+                if q.kind == .picture { XCTAssertEqual(Set(q.options.map(\.e)).count, 3, "三幅圖要唔同") }
+                else { XCTAssertEqual(Set(q.options.map(\.c)).count, 3) }
+            }
+            XCTAssertTrue(qs.contains { $0.kind == .picture })
+            XCTAssertTrue(qs.contains { $0.kind == .listen })
+        }
+    }
+
+    func testTestWithFewItemsRepeatsAndNeedsThree() {
+        var p = Progress()
+        for item in cur.items.prefix(2) { Engine.learn(item, &p, now: now) }
+        XCTAssertTrue(Engine.buildTest(p, cur, now: now).isEmpty)
+        for item in cur.items.prefix(4) { Engine.learn(item, &p, now: now) }
+        let qs = Engine.buildTest(p, cur, now: now)
+        XCTAssertEqual(qs.count, 10)
+        XCTAssertEqual(Set(qs.map(\.item.c)).count, 4)
+    }
+
+    func testTestAnswersOnlyDemote() {
+        var p = Progress()
+        p.cards["人"] = Card(box: 3, due: now + 5 * Engine.day, right: 2, lastSeen: 1)
+        Engine.recordTest("人", correct: true, &p, now: now)
+        XCTAssertEqual(p.cards["人"]?.box, 3, "答啱唔升級")
+        XCTAssertEqual(p.cards["人"]?.due, now + 5 * Engine.day)
+        XCTAssertEqual(p.cards["人"]?.right, 3)
+        Engine.recordTest("人", correct: false, &p, now: now + 1)
+        XCTAssertEqual(p.cards["人"]?.box, 1)
+        XCTAssertEqual(p.cards["人"]?.due, now + 1, "答錯即刻要溫")
+        XCTAssertEqual(p.cards["人"]?.wrong, 1)
+    }
+
+    func testTestRewards() {
+        var p = Progress()
+        let r1 = Engine.finishTest(score: 10, total: 10, &p)
+        XCTAssertEqual(r1.medal, .gold)
+        XCTAssertEqual(r1.gems, 15)
+        XCTAssertTrue(r1.newBest)
+        let r2 = Engine.finishTest(score: 8, total: 10, &p)
+        XCTAssertEqual(r2.medal, .silver)
+        XCTAssertEqual(r2.gems, 8)
+        XCTAssertFalse(r2.newBest)
+        XCTAssertEqual(Engine.finishTest(score: 6, total: 10, &p).medal, .bronze)
+        XCTAssertNil(Engine.finishTest(score: 5, total: 10, &p).medal)
+        XCTAssertEqual(p.test?.taken, 4)
+        XCTAssertEqual(p.test?.gems, 15 + 8 + 6 + 5)
+        XCTAssertEqual([p.test?.gold, p.test?.silver, p.test?.bronze], [1, 1, 1])
+        XCTAssertEqual(p.test?.best, 10)
+        // 存檔、同步都要保留
+        XCTAssertEqual(Progress.decode(p.encoded())?.test, p.test)
+        var other = Progress()
+        _ = Engine.finishTest(score: 7, total: 10, &other)
+        XCTAssertEqual(Progress.merge(other, p).test, p.test)
+        XCTAssertEqual(Progress.merge(p, other).test, p.test)
+        XCTAssertEqual(Progress.merge(Progress(), p).test, p.test)
+    }
+
     func testResetKeepsThemeAndStampsTime() {
         var p = Progress()
         p.cards["人"] = Card(box: 1, due: 1)

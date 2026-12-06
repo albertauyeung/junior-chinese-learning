@@ -16,10 +16,10 @@ struct HomeView: View {
         let words = learned.filter(\.isWord).count
         let due = learned.filter { (store.progress.cards[$0.c]?.due ?? 0) <= Engine.nowMs() }.count
 
-        VStack(spacing: 3.2 * u) {
+        VStack(spacing: 2.6 * u) {
             Spacer(minLength: 0)
-            VStack(spacing: 1.2 * u) {
-                TitleText(text: "學字樂園", size: 11 * u)
+            VStack(spacing: 1 * u) {
+                TitleText(text: "學字樂園", size: 10 * u)
                 Text("一齊嚟學中文字！")
                     .font(.block(3.4 * u))
                     .foregroundStyle(.white)
@@ -63,6 +63,25 @@ struct HomeView: View {
                 }
                 .buttonStyle(BlockButtonStyle(color: Palette.grass, size: 6, wide: true))
                 .offset(y: bob ? -0.8 * u : 0)
+
+                Button {
+                    Sound.shared.pop()
+                    go(.test)
+                } label: {
+                    HStack(spacing: 1.6 * u) {
+                        Text("🏆 小測驗")
+                        if learned.count < Engine.testMinimum {
+                            Text("學多幾個字先玩得").font(.block(2.2 * u)).opacity(0.9)
+                        } else {
+                            HStack(spacing: 0.6 * u) {
+                                Gem(size: 2.8 * u)
+                                Text("\(store.progress.test?.gems ?? 0)").font(.block(2.8 * u))
+                            }
+                        }
+                    }
+                }
+                .buttonStyle(BlockButtonStyle(color: Color(hex: 0xD9A520), size: 4.2, wide: true))
+                .disabled(learned.count < Engine.testMinimum)
 
                 HStack(spacing: 2.4 * u) {
                     Button {

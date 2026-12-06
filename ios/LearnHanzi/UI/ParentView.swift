@@ -103,6 +103,9 @@ struct ParentView: View {
                 heading("📊 學習進度")
                 para("學咗 \(learned.count - nw) / \(cur.items.count - allWords) 個字、\(nw) / \(allWords) 個詞語，熟練 \(strong) 個，識讀 \(readCount) / \(cur.sentences.count) 句句子，上咗 \(p.sessions) 堂。")
                 para(lv < cur.levels.count ? "而家喺第 \(lv + 1) / \(cur.levels.count) 關（\(cur.levels[lv].name)）。" : "全部關都過晒 🏆")
+                if let t = p.test, t.taken > 0 {
+                    para("小測驗玩咗 \(t.taken) 次，最高 \(t.best) / \(Engine.testSize) 分；🥇 \(t.gold)　🥈 \(t.silver)　🥉 \(t.bronze)　鑽石 \(t.gems) 粒。")
+                }
                 if !learned.isEmpty {
                     LazyVStack(spacing: 0) {
                         row(["字", "程度", "答啱", "答錯", "下次溫"], header: true)

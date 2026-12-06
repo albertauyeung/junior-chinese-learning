@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: String { case home, lesson, words, stickers, parent }
+enum Screen: String { case home, lesson, test, words, stickers, parent }
 
 struct RootView: View {
     @EnvironmentObject private var store: Store
@@ -22,6 +22,7 @@ struct RootView: View {
                         switch screen {
                         case .home: HomeView(go: go).transition(.opacity)
                         case .lesson: LessonView(onHome: home, demo: AppConfig.demo).transition(.opacity)
+                        case .test: TestView(onHome: home, demo: AppConfig.demo).transition(.opacity)
                         case .words: WordsView(onHome: home).transition(.opacity)
                         case .stickers: StickersView(onHome: home).transition(.opacity)
                         case .parent: ParentView(onHome: home).transition(.opacity)
@@ -74,6 +75,7 @@ enum AppConfig {
     static var demoScreen: Screen {
         switch demo {
         case "intro", "quiz", "sentence", "reward": return .lesson
+        case "testpic", "testresult": return .test
         case let s?: return Screen(rawValue: s) ?? .home
         case nil: return .home
         }
@@ -90,6 +92,9 @@ enum AppConfig {
         for s in cur.pages[2].s.prefix(7) { p.album[s] = 1 }
         for s in cur.sentences.prefix(3) { p.read[s.t] = 1 }
         p.sessions = 41
+        var t = TestStats()
+        t.taken = 6; t.gems = 47; t.gold = 1; t.silver = 3; t.bronze = 1; t.best = 10
+        p.test = t
         return p
     }
 }

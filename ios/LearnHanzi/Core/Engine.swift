@@ -77,6 +77,36 @@ struct SavedLesson: Codable {
     }
 }
 
+/// 小測驗嘅一條題目
+struct TestQuestion: Equatable, Identifiable {
+    enum Kind: String { case listen, picture }   // 聽讀音揀字／睇字揀圖
+    let id: Int
+    let item: Item
+    let kind: Kind
+    let options: [Item]
+}
+
+enum Medal: String, Equatable {
+    case gold, silver, bronze
+    var emoji: String {
+        switch self {
+        case .gold: return "🥇"
+        case .silver: return "🥈"
+        case .bronze: return "🥉"
+        }
+    }
+}
+
+/// 小測驗嘅結果同獎勵
+struct TestResult: Equatable {
+    var score: Int
+    var total: Int
+    var medal: Medal?
+    var gems: Int             // 今次攞到幾多粒鑽石
+    var newBest: Bool
+    var stats: TestStats      // 加埋今次之後嘅累積
+}
+
 /// 上完一堂嘅獎勵
 struct Reward: Equatable {
     var sticker: String
@@ -239,6 +269,93 @@ enum Engine {
         let count = p.album[sticker] ?? 1
         return Reward(sticker: sticker, page: page, extra: extra, fromLevel: from, levelUp: levelUp,
                       pageDone: left == 0 && (!extra.isEmpty || count == 1), left: left, strips: strips, duplicate: count > 1)
+    }
+
+    // MARK: 小測驗
+
+    static let testSize = 10
+    static let testMinimum = 3        // 最少要學咗幾多個字先玩得
+
+    /// 出 10 條題：由學過嘅字同詞語入面抽，唔熟、錯得多、耐冇見嘅會易啲抽中。
+    /// 學咗嘅唔夠 10 個就會重複出。大約三分一係「睇字揀圖」，其餘係「聽讀音揀字」。
+    static func buildTest(_ p: Progress, _ cur: Curriculum, now: Int = nowMs(), count: Int = testSize) -> [TestQuestion] {
+        var candidates: [(item: Item, weight: Double)] = learned(p, cur).compactMap { item in
+            guard let c = p.cards[item.c] else { return nil }
+            let days = min(3, max(0, (now - c.seen) / day))
+            return (item, Double(max(1, 6 - c.box) + min(c.wrong, 3) + days))
+        }
+        guard candidates.count >= testMinimum else { return [] }
+        var picked: [Item] = []
+        while picked.count < count, !candidates.isEmpty {
+            let total = candidates.reduce(0) { $0 + $1.weight }
+            var r = Double.random(in: 0..<total)
+            var index = candidates.count - 1
+            for (i, c) in candidates.enumerated() {
+                r -= c.weight
+                if r < 0 { index = i; break }
+            }
+            picked.append(candidates.remove(at: index).item)
+        }
+        let base = picked.shuffled()
+        var n = 0
+        while picked.count < count {
+            picked.append(base[n % base.count])
+            n += 1
+        }
+        return picked.shuffled().enumerated().map { i, item in
+            if i % 3 == 2, let pics = pictureOptions(for: item, p, cur) {
+                return TestQuestion(id: i, item: item, kind: .picture, options: pics)
+            }
+            return TestQuestion(id: i, item: item, kind: .listen, options: quizOptions(for: item, p, cur, introduced: []))
+        }
+    }
+
+    /// 睇字揀圖嘅三個選項：三幅圖要唔同，干擾項優先用學過嘅字嘅圖
+    static func pictureOptions(for item: Item, _ p: Progress, _ cur: Curriculum) -> [Item]? {
+        let others = cur.items.filter { $0.c != item.c && $0.e != item.e }
+        let pool = others.filter { p.cards[$0.c] != nil }.shuffled() + others.filter { p.cards[$0.c] == nil }.shuffled()
+        var out: [Item] = []
+        for x in pool where !out.contains(where: { $0.e == x.e }) {
+            out.append(x)
+            if out.count == 2 { break }
+        }
+        return out.count == 2 ? ([item] + out).shuffled() : nil
+    }
+
+    /// 小測驗答一條題。答啱唔會升級（玩幾多次都唔會令啲字「扮熟」）；
+    /// 答錯就同上堂一樣跌兩級、即刻要溫，等佢喺之後嘅堂再出現。
+    static func recordTest(_ c: String, correct: Bool, _ p: inout Progress, now: Int = nowMs()) {
+        guard var card = p.cards[c] else { return }
+        if correct {
+            card.right += 1
+        } else {
+            card.wrong += 1
+            card.box = max(0, card.box - 2)
+            card.due = now
+        }
+        card.lastSeen = now
+        p.cards[c] = card
+    }
+
+    /// 完成小測驗：每答啱一條一粒鑽石，滿分再多 5 粒；6 分銅牌、8 分銀牌、滿分金牌。
+    static func finishTest(score: Int, total: Int, _ p: inout Progress) -> TestResult {
+        var stats = p.test ?? TestStats()
+        let medal: Medal? = total > 0 && score == total ? .gold
+            : score * 10 >= total * 8 ? .silver
+            : score * 10 >= total * 6 ? .bronze : nil
+        let gems = score + (medal == .gold ? 5 : 0)
+        let newBest = score > stats.best
+        stats.taken += 1
+        stats.gems += gems
+        stats.best = max(stats.best, score)
+        switch medal {
+        case .gold: stats.gold += 1
+        case .silver: stats.silver += 1
+        case .bronze: stats.bronze += 1
+        case nil: break
+        }
+        p.test = stats
+        return TestResult(score: score, total: total, medal: medal, gems: gems, newBest: newBest, stats: stats)
     }
 
     // MARK: 家長工具

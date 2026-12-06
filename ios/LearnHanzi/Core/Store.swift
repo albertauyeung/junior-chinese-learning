@@ -52,6 +52,7 @@ final class Store: ObservableObject {
     }
 
     func buildLesson() -> Lesson { Engine.buildLesson(progress, curriculum) }
+    func buildTest() -> [TestQuestion] { Engine.buildTest(progress, curriculum) }
 
     /// 上次未上完嘅一堂；冇或者已經唔啱用就返回 nil
     func unfinishedLesson() -> Lesson? {

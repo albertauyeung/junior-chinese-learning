@@ -1,0 +1,75 @@
+# 淨係喺 claude/ 開頭嘅工作 branch 行：喺 iPad 模擬器影每個畫面嘅截圖，等改介面嗰陣睇到效果。
+# main 唔會行呢個（main 嘅 build、測試同 TestFlight 喺另外兩個 workflow）。
+name: iOS screenshots
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['ios/**', '.github/workflows/ios-screenshots.yml']
+concurrency:
+  group: ios-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - uses: actions/cache@v4
+        with:
+          path: ios/.spm
+          key: spm-${{ hashFiles('ios/project.yml') }}
+      - name: Pick an iPad simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          ipads=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPad' in x['name']]
+          ipads.sort(key=lambda t:(t[0], 'Pro' in t[1]['name'] and '11' in t[1]['name']))
+          print(ipads[-1][1]['udid'])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          set +e
+          xcodebuild build -project LearnHanzi.xcodeproj -scheme LearnHanzi -destination "id=$UDID" \
+            -derivedDataPath build -clonedSourcePackagesDirPath .spm -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+          status=$?
+          grep -E "error:|error :|\*\* BUILD" build.log | sort -u | head -80
+          exit $status
+      - name: Screenshots
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/LearnHanzi.app
+          mkdir -p shots
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          shot() {  # shot <名> <畫面> [其他參數]
+            name=$1; shift; screen=$1; shift
+            xcrun simctl terminate "$UDID" dev.ayeung.juniorchinese 2>/dev/null || true
+            xcrun simctl launch "$UDID" dev.ayeung.juniorchinese -demo $screen "$@" >/dev/null
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$name.png" --out "shots/$name.jpg" >/dev/null
+            echo "###SHOT $name"
+            base64 -i "shots/$name.jpg"
+            echo "###END"
+          }
+          for s in home test testpic testresult parent; do shot $s $s; done
+          for s in home test testpic testresult; do shot $s-land $s -landscape; done
+      - name: Emit generated project
+        run: |
+          echo "###PROJECT"
+          COPYFILE_DISABLE=1 tar czf - LearnHanzi.xcodeproj LearnHanzi/Info.plist | base64
+          echo "###END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: ios/shots/*.png
