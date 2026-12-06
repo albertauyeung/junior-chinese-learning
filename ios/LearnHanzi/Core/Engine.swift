@@ -17,6 +17,66 @@ struct Lesson {
     var fraction: Double { steps.isEmpty ? 1 : Double(i) / Double(steps.count) }
 }
 
+/// 上到一半嘅一堂，儲喺部機度，下次開返可以繼續
+struct SavedLesson: Codable {
+    struct SavedStep: Codable {
+        var kind: String          // intro / quiz / sentence
+        var id: String            // 字、詞語或者句子
+        var isNew: Bool?
+    }
+    var steps: [SavedStep]
+    var i: Int
+    var retried: [String]
+    var introduced: [String]
+    var startLevel: Int
+    var savedAt: Int
+
+    /// 隔咗一日就唔繼續，重新砌過一堂（要溫嘅字已經唔同咗）
+    static let maxAge = 24 * 60 * 60 * 1000
+
+    init(_ l: Lesson, now: Int = Engine.nowMs()) {
+        steps = l.steps.map { step in
+            switch step {
+            case .intro(let x): return SavedStep(kind: "intro", id: x.c, isNew: nil)
+            case .quiz(let x): return SavedStep(kind: "quiz", id: x.c, isNew: nil)
+            case .sentence(let s, let isNew): return SavedStep(kind: "sentence", id: s.t, isNew: isNew)
+            }
+        }
+        i = l.i
+        retried = Array(l.retried)
+        introduced = Array(l.introduced)
+        startLevel = l.startLevel
+        savedAt = now
+    }
+
+    /// 還原做一堂。字庫改咗、進度清咗或者換咗帳戶（啲字對唔返）就還原唔到，返回 nil。
+    func restore(_ p: Progress, _ cur: Curriculum, now: Int = Engine.nowMs()) -> Lesson? {
+        guard now - savedAt < Self.maxAge, i >= 0, i < steps.count else { return nil }
+        var out: [Step] = []
+        var upcoming = Set<String>()      // 由而家呢步起先會介紹嘅字
+        for (n, s) in steps.enumerated() {
+            switch s.kind {
+            case "intro":
+                guard let x = cur.byChar[s.id] else { return nil }
+                if n >= i { upcoming.insert(x.c) }
+                out.append(.intro(x))
+            case "quiz":
+                guard let x = cur.byChar[s.id] else { return nil }
+                // 未做嘅題目，個字一定要學咗或者陣間會介紹
+                if n >= i, p.cards[x.c] == nil, !upcoming.contains(x.c) { return nil }
+                out.append(.quiz(x))
+            case "sentence":
+                guard let x = cur.sentences.first(where: { $0.t == s.id }) else { return nil }
+                if n >= i, !Engine.canRead(x.t, p, extra: upcoming) { return nil }
+                out.append(.sentence(x, isNew: s.isNew ?? false))
+            default:
+                return nil
+            }
+        }
+        return Lesson(steps: out, i: i, retried: Set(retried), introduced: Set(introduced), startLevel: startLevel)
+    }
+}
+
 /// 上完一堂嘅獎勵
 struct Reward: Equatable {
     var sticker: String

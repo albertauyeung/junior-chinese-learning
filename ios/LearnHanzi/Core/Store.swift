@@ -18,6 +18,7 @@ final class Store: ObservableObject {
 
     private static let progressKey = "jcl-v1"
     private static let ownerKey = "jcl-uid"      // 部機啲進度上次同邊個帳戶同步過
+    private static let lessonKey = "jcl-lesson"  // 上到一半嘅一堂（淨係儲喺部機）
 
     init(curriculum: Curriculum = .shared, cloud: Cloud, defaults: UserDefaults = .standard, demo: Progress? = nil) {
         self.curriculum = curriculum
@@ -52,9 +53,26 @@ final class Store: ObservableObject {
 
     func buildLesson() -> Lesson { Engine.buildLesson(progress, curriculum) }
 
+    /// 上次未上完嘅一堂；冇或者已經唔啱用就返回 nil
+    func unfinishedLesson() -> Lesson? {
+        guard let data = defaults.data(forKey: Self.lessonKey),
+              let saved = try? JSONDecoder().decode(SavedLesson.self, from: data) else { return nil }
+        return saved.restore(progress, curriculum)
+    }
+
+    /// 記低上到邊（nil = 上完咗，清走）
+    func saveLesson(_ lesson: Lesson?) {
+        if let lesson, let data = try? JSONEncoder().encode(SavedLesson(lesson)) {
+            defaults.set(data, forKey: Self.lessonKey)
+        } else {
+            defaults.removeObject(forKey: Self.lessonKey)
+        }
+    }
+
     func finish(_ lesson: Lesson) -> Reward {
         var reward: Reward?
         update { reward = Engine.finishLesson(lesson, &$0, curriculum) }
+        saveLesson(nil)
         return reward ?? Reward(sticker: "⭐", page: curriculum.bonus, extra: [], fromLevel: 0, levelUp: false,
                                 pageDone: false, left: 0, strips: [], duplicate: false)
     }

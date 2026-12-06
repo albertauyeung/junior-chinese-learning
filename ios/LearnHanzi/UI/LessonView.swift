@@ -64,7 +64,8 @@ struct LessonView: View {
 
     private func start() {
         guard lesson == nil else { return }
-        var l = store.buildLesson()
+        // 上次未上完就返咗主頁：由停低嗰步繼續，唔好跳去下一堂
+        var l = (demo == nil ? store.unfinishedLesson() : nil) ?? store.buildLesson()
         // 截圖用嘅捷徑
         switch demo {
         case "quiz": l.i = l.steps.firstIndex { if case .quiz = $0 { return true } else { return false } } ?? 0
@@ -73,14 +74,14 @@ struct LessonView: View {
         default: break
         }
         lesson = l
-        if l.current == nil { finish(l) }
+        if l.current == nil { finish(l) } else { store.saveLesson(l) }
     }
 
     private func next() {
         guard var l = lesson else { return }
         l.i += 1
         withAnimation(.spring(duration: 0.4)) { lesson = l }
-        if l.current == nil { finish(l) }
+        if l.current == nil { finish(l) } else { store.saveLesson(l) }
     }
 
     /// 答錯：遲啲再考多次（每個字最多加一次）
@@ -89,6 +90,7 @@ struct LessonView: View {
         l.retried.insert(item.c)
         l.steps.append(.quiz(item))
         lesson = l
+        store.saveLesson(l)
     }
 
     private func finish(_ l: Lesson) {

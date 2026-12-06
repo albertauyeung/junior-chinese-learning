@@ -130,6 +130,26 @@ final class EngineTests: XCTestCase {
         XCTAssertTrue(Engine.missing(cur.pages[0], p).isEmpty)
     }
 
+    func testUnfinishedLessonResumesWhereItStopped() throws {
+        var p = Progress()
+        var lesson = Engine.buildLesson(p, cur, now: now)
+        // 學咗頭兩個新字就返主頁
+        for _ in 0..<2 {
+            if case .intro(let item)? = lesson.current { Engine.learn(item, &p, now: now) }
+            lesson.i += 1
+        }
+        let data = try JSONEncoder().encode(SavedLesson(lesson, now: now))
+        let saved = try JSONDecoder().decode(SavedLesson.self, from: data)
+        let back = try XCTUnwrap(saved.restore(p, cur, now: now + 60_000))
+        XCTAssertEqual(back.i, 2)
+        XCTAssertEqual(back.steps, lesson.steps)
+        XCTAssertEqual(back.current, .intro(cur.items[2]), "繼續第三個新字，唔係跳去下一堂")
+        // 隔咗一日、或者進度清咗，就重新砌過
+        XCTAssertNil(saved.restore(p, cur, now: now + SavedLesson.maxAge + 1))
+        lesson.i = 4
+        XCTAssertNil(SavedLesson(lesson, now: now).restore(Progress(), cur, now: now))
+    }
+
     func testResetKeepsThemeAndStampsTime() {
         var p = Progress()
         p.cards["人"] = Card(box: 1, due: 1)
