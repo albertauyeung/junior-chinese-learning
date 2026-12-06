@@ -1,3 +1,2 @@
 // 由 setup.sh 由 GoogleService-Info.plist 讀出嚟寫入（REVERSED_CLIENT_ID）。
-// 未行 setup.sh 之前係佔位，Google 登入完會跳唔返入 app。
-GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.placeholder
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.864899782440-nikpjs9m7j1ep08elbitnd2jf5sb05eo
