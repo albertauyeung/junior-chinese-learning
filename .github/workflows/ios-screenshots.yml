@@ -56,12 +56,20 @@ jobs:
             xcrun simctl launch "$UDID" dev.ayeung.juniorchinese -demo $screen "$@" >/dev/null
             sleep 8
             xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
+            # 模擬器有時慢，影到空白畫面（檔案好細）就等多陣再影；個 app 死咗就會講
+            if [ "$(stat -f%z "shots/$name.png")" -lt 150000 ]; then
+              sleep 15
+              xcrun simctl spawn "$UDID" launchctl list | grep -q juniorchinese && echo "$name: app still running" || echo "$name: APP NOT RUNNING"
+              xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
+            fi
+            echo "$name png bytes: $(stat -f%z "shots/$name.png")"
             sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$name.png" --out "shots/$name.jpg" >/dev/null
             echo "###SHOT $name"
             base64 -i "shots/$name.jpg"
             echo "###END"
           }
-          for s in home intro quiz picture sentence reward testpic testresult; do shot $s $s; done
+          for s in home intro quiz intro quiz picture; do shot $s $s; done
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i hanzi || echo "no crash reports"
       - name: Emit generated project
         run: |
           echo "###PROJECT"
