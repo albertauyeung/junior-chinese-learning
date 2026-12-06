@@ -44,11 +44,15 @@ jobs:
       - name: Archive
         run: |
           set +e
-          # 呢步唔簽名（部機冇證書）；下一步上載嗰陣先用 Apple 雲端管理嘅發佈證書簽
+          # 呢步一定要簽名：唔簽嘅話 Firebase 嗰幾個現成 framework（grpc 等）上載時會俾 Apple 拒收（Invalid Signature）
           xcodebuild archive -project LearnHanzi.xcodeproj -scheme LearnHanzi \
             -destination 'generic/platform=iOS' -archivePath build/LearnHanzi.xcarchive \
             -derivedDataPath build -clonedSourcePackagesDirPath .spm -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > archive.log 2>&1
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > archive.log 2>&1
           status=$?
           grep -E "error:|error :|\*\* ARCHIVE" archive.log | sort -u | head -100
           tail -15 archive.log
