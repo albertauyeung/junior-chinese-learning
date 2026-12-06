@@ -75,6 +75,25 @@ jobs:
           }
           for s in gate home intro quiz sentence reward words stickers parent; do shot $s $s; done
           for s in home intro quiz sentence reward words; do shot $s-land $s -landscape; done
+      - name: Launch with Firebase configured
+        run: |
+          # 換入格式真確嘅設定檔，唔用示範模式開 app：應該見到登入畫面
+          APP=build/Build/Products/Debug-iphonesimulator/LearnHanzi.app
+          cp ci/GoogleService-Info.test.plist "$APP/GoogleService-Info.plist"
+          xcrun simctl terminate "$UDID" dev.ayeung.juniorchinese 2>/dev/null || true
+          xcrun simctl install "$UDID" "$APP"
+          rm -f ~/Library/Logs/DiagnosticReports/LearnHanzi* 2>/dev/null || true
+          xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$UDID" dev.ayeung.juniorchinese || true
+          sleep 15
+          xcrun simctl io "$UDID" screenshot shots/configured.png
+          sips -Z 1000 -s format jpeg -s formatOptions 55 shots/configured.png --out shots/configured.jpg >/dev/null
+          echo "###SHOT configured"; base64 -i shots/configured.jpg; echo "###END"
+          echo "=== app stderr ==="; tail -60 /tmp/app.err | cut -c1-400 || true
+          echo "=== app stdout ==="; tail -20 /tmp/app.out | cut -c1-400 || true
+          echo "=== crash reports ==="
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i learnhanzi || echo none
+          for f in ~/Library/Logs/DiagnosticReports/LearnHanzi*; do [ -f "$f" ] && head -c 6000 "$f" | cut -c1-600; done || true
+          echo "=== end configured ==="
       - name: Emit generated project
         run: |
           echo "###PROJECT"
