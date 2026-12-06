@@ -153,20 +153,7 @@ private struct TestQuestionView: View {
                 }
             } else {
                 // 睇字揀圖：唔讀出嚟，要自己認
-                HStack(spacing: 2.4 * u) {
-                    Text(item.c)
-                        .font(.learn((item.isWord ? 11 : 15) * u))
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .padding(.horizontal, 3 * u)
-                        .frame(minWidth: 20 * u, minHeight: 20 * u)
-                        .background(BlockFace(color: Palette.card, gui: true))
-                    Text("係邊幅圖？")
-                        .font(.block(4.2 * u))
-                        .foregroundStyle(.white)
-                        .hardShadow()
-                }
+                QuestionCard(item: item)
             }
             HStack(spacing: 3 * u) {
                 ForEach(question.options) { o in
@@ -189,7 +176,8 @@ private struct TestQuestionView: View {
             .frame(maxWidth: 110 * u)
         }
         .onAppear {
-            if question.kind == .listen { Sound.shared.speak(item.say, after: 0.35) }
+            // 小朋友未識睇題目：聽讀音題讀個字，睇字揀圖題淨係讀條問題
+            Sound.shared.speak(question.kind == .listen ? item.say : QuestionCard.prompt(item), after: 0.35)
         }
     }
 
@@ -207,12 +195,12 @@ private struct TestQuestionView: View {
         onAnswer(correct)
         Sound.shared.chime(correct)
         if correct {
-            Sound.shared.speak(Engine.praise.randomElement() ?? "好叻呀！", after: 0.2)
+            Sound.shared.speak((Engine.praise.randomElement() ?? "好叻呀！") + (question.kind == .picture ? item.say : ""), after: 0.2)
         } else {
             // 答錯：讀一次正確答案，等佢記住
             Sound.shared.speak("係呢個。" + item.say, after: 0.4)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (correct ? 1.3 : 2.8), execute: onNext)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (!correct || question.kind == .picture ? 2.8 : 1.3), execute: onNext)
     }
 }
 

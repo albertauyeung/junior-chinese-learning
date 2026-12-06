@@ -74,7 +74,7 @@ enum AppConfig {
 
     static var demoScreen: Screen {
         switch demo {
-        case "intro", "quiz", "sentence", "reward": return .lesson
+        case "intro", "quiz", "picture", "sentence", "reward": return .lesson
         case "testpic", "testresult": return .test
         case let s?: return Screen(rawValue: s) ?? .home
         case nil: return .home

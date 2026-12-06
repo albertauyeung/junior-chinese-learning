@@ -79,8 +79,68 @@ final class EngineTests: XCTestCase {
         let intros = lesson.steps.compactMap { step -> Item? in if case .intro(let i) = step { return i } else { return nil } }
         XCTAssertEqual(intros.map(\.c), Array(cur.items.prefix(3)).map(\.c))
         let quizzes = lesson.steps.filter { if case .quiz = $0 { return true } else { return false } }
-        XCTAssertEqual(quizzes.count, 6, "新字考兩次")
+        XCTAssertEqual(quizzes.count, 3)
+        let pictures = lesson.steps.filter { if case .picture = $0 { return true } else { return false } }
+        XCTAssertEqual(pictures.count, 3, "新字考兩次：一次聽讀音揀字，一次睇字揀圖")
         XCTAssertEqual(lesson.startLevel, 0)
+    }
+
+    func testWordsAreTaughtAsSoonAsTheirCharactersAreKnown() {
+        var p = Progress()
+        let old = now - 3 * Engine.day
+        // 學咗「人」同「大」，但第 1 關仲有好多字未學：下一堂應該即刻教「大人」
+        for c in ["人", "口", "手", "目", "日", "月", "山", "水", "火", "木", "大"] { p.cards[c] = Card(box: 3, due: now + Engine.day, added: old) }
+        let intros = Engine.buildLesson(p, cur, now: now).steps.compactMap { step -> String? in if case .intro(let i) = step { return i.c } else { return nil } }
+        XCTAssertEqual(intros.count, 3)
+        XCTAssertEqual(intros.filter { $0.count > 1 }.count, 1, "每堂最多一個新詞語")
+        XCTAssertTrue(["大人", "火山", "山水"].contains(intros[0]))
+        XCTAssertTrue(intros.contains("小"), "其餘照次序學新字")
+    }
+
+    func testDailyLimitOnNewItems() {
+        var p = Progress()
+        for item in cur.items.prefix(Engine.maxNewPerDay - 1) { Engine.learn(item, &p, now: now); p.cards[item.c]?.due = now + Engine.day }
+        XCTAssertEqual(Engine.newLeftToday(p, now: now), 1)
+        var lesson = Engine.buildLesson(p, cur, now: now)
+        XCTAssertEqual(lesson.introduced.count, 1, "今日淨係可以學多一個")
+        Engine.learn(cur.items[Engine.maxNewPerDay - 1], &p, now: now)
+        lesson = Engine.buildLesson(p, cur, now: now)
+        XCTAssertTrue(lesson.introduced.isEmpty, "學夠就淨係溫書")
+        XCTAssertFalse(lesson.steps.isEmpty)
+        // 第二日又學得
+        XCTAssertEqual(Engine.buildLesson(p, cur, now: now + 2 * Engine.day).introduced.count, 1, "有 6 個字到期要溫，學一個新字")
+        // 跳關加嘅字唔計入今日
+        var q = Progress()
+        Engine.skip(toLevel: 3, &q, cur, now: now)
+        XCTAssertEqual(Engine.newLeftToday(q, now: now), Engine.maxNewPerDay)
+    }
+
+    func testDistractorsAreConfusableOnceReviewed() {
+        var p = Progress()
+        for item in cur.items.prefix(24) { p.cards[item.c] = Card(box: 2, due: now, added: 1) }
+        let sun = cur.byChar["日"]!
+        for _ in 0..<20 {
+            let options = Engine.quizOptions(for: sun, p, cur, introduced: [])
+            XCTAssertEqual(Set(options).count, 3)
+            XCTAssertTrue(options.contains { ["目", "月", "口"].contains($0.c) }, "溫書嗰陣要有個似樣嘅字")
+        }
+    }
+
+    func testSentencePicturesAreNotAmbiguous() {
+        let dog = cur.sentences.first { $0.t == "我有狗。" }!
+        for _ in 0..<50 {
+            let options = Engine.sentenceOptions(for: dog, cur)
+            XCTAssertEqual(Set(options.map(\.e)).count, 3)
+            XCTAssertFalse(options.contains { $0.t == "我有黑狗。" })
+        }
+    }
+
+    func testEveryCharacterHasItsOwnPicture() {
+        // 同一關入面，兩個字唔可以用同一幅圖（字同佢嘅疊字詞語除外）
+        for level in cur.levels {
+            let chars = level.items.filter { !$0.isWord }
+            XCTAssertEqual(Set(chars.map(\.e)).count, chars.count, "\(level.name) 有字用咗同一幅圖")
+        }
     }
 
     func testRecordMovesBoxesAndDueDates() {

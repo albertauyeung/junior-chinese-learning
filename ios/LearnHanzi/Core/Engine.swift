@@ -4,6 +4,7 @@ import Foundation
 enum Step: Equatable {
     case intro(Item)                          // 介紹新字
     case quiz(Item)                           // 聽讀音揀字
+    case picture(Item)                        // 睇字揀圖（唔讀出嚟，要自己認）
     case sentence(Sentence, isNew: Bool)      // 讀句子揀圖
 }
 
@@ -20,7 +21,7 @@ struct Lesson {
 /// 上到一半嘅一堂，儲喺部機度，下次開返可以繼續
 struct SavedLesson: Codable {
     struct SavedStep: Codable {
-        var kind: String          // intro / quiz / sentence
+        var kind: String          // intro / quiz / picture / sentence
         var id: String            // 字、詞語或者句子
         var isNew: Bool?
     }
@@ -39,6 +40,7 @@ struct SavedLesson: Codable {
             switch step {
             case .intro(let x): return SavedStep(kind: "intro", id: x.c, isNew: nil)
             case .quiz(let x): return SavedStep(kind: "quiz", id: x.c, isNew: nil)
+            case .picture(let x): return SavedStep(kind: "picture", id: x.c, isNew: nil)
             case .sentence(let s, let isNew): return SavedStep(kind: "sentence", id: s.t, isNew: isNew)
             }
         }
@@ -60,11 +62,11 @@ struct SavedLesson: Codable {
                 guard let x = cur.byChar[s.id] else { return nil }
                 if n >= i { upcoming.insert(x.c) }
                 out.append(.intro(x))
-            case "quiz":
+            case "quiz", "picture":
                 guard let x = cur.byChar[s.id] else { return nil }
                 // 未做嘅題目，個字一定要學咗或者陣間會介紹
                 if n >= i, p.cards[x.c] == nil, !upcoming.contains(x.c) { return nil }
-                out.append(.quiz(x))
+                out.append(s.kind == "quiz" ? .quiz(x) : .picture(x))
             case "sentence":
                 guard let x = cur.sentences.first(where: { $0.t == s.id }) else { return nil }
                 if n >= i, !Engine.canRead(x.t, p, extra: upcoming) { return nil }
@@ -124,6 +126,7 @@ struct Reward: Equatable {
 enum Engine {
     static let newPerSession = 3
     static let maxReviews = 6
+    static let maxNewPerDay = 6                    // 一日最多學幾多個新字／詞語，之後嘅堂淨係溫書
     static let intervals = [0, 1, 2, 4, 7, 14]     // 日，box 0...5
     static let day = 24 * 60 * 60 * 1000
     static let praise = ["好叻呀！", "啱喇！", "好嘢！", "叻叻豬！", "答啱咗！"]
@@ -157,12 +160,20 @@ enum Engine {
             .filter { (p.cards[$0.c]?.due ?? 0) <= now }
             .sorted { (p.cards[$0.c]?.due ?? 0) < (p.cards[$1.c]?.due ?? 0) }
             .prefix(maxReviews))
-        let nNew = due.count >= maxReviews ? 1 : newPerSession
-        // 按次序揀新字；詞語要入面每個字都學過（或者今堂先學）先揀
+        // 要溫嘅字多就少學啲新字；一日學夠 maxNewPerDay 個就淨係溫書（學太多會記唔住）
+        let nNew = min(due.count >= maxReviews ? 1 : newPerSession, newLeftToday(p, now: now))
         var fresh: [Item] = []
+        // 啲字學齊咗嘅詞語即刻教（每堂最多一個），唔使等成關啲字學晒：用返啱啱學嘅字，記得實啲
+        let lvNow = currentLevel(p, cur)
+        if nNew >= 2, let w = cur.items.first(where: { x in
+            x.isWord && x.lv <= lvNow && p.cards[x.c] == nil && x.c.allSatisfy { p.cards[String($0)] != nil }
+        }) {
+            fresh.append(w)
+        }
+        // 其餘按次序揀；詞語要入面每個字都學過（或者今堂先學）先揀
         for x in cur.items {
             if fresh.count >= nNew { break }
-            if p.cards[x.c] != nil { continue }
+            if p.cards[x.c] != nil || fresh.contains(x) { continue }
             if x.isWord && !x.c.allSatisfy({ ch in p.cards[String(ch)] != nil || fresh.contains { $0.c == String(ch) } }) { continue }
             fresh.append(x)
         }
@@ -174,7 +185,8 @@ enum Engine {
         var steps: [Step] = fresh.map { .intro($0) }
         // 新字之間穿插溫書，新字考兩次
         steps += (review + fresh).shuffled().map { .quiz($0) }
-        steps += fresh.shuffled().map { .quiz($0) }
+        // 第二次唔讀出嚟：睇字揀圖，要自己認個字
+        steps += fresh.shuffled().map { pictureOptions(for: $0, p, cur) != nil ? .picture($0) : .quiz($0) }
         // 最後讀一句：未讀過嘅優先（按次序），冇就溫讀得最少嗰幾句
         let extra = Set(fresh.map(\.c))
         let readable = cur.sentences.filter { canRead($0.t, p, extra: extra) }
@@ -192,19 +204,52 @@ enum Engine {
         return Lesson(steps: steps, introduced: extra, startLevel: currentLevel(p, cur))
     }
 
-    /// 揀字題嘅三個選項：字配字、詞語配詞語；干擾項優先用識咗嘅
+    /// 今日仲可以學幾多個新字／詞語（跳關加嘅唔計）
+    static func newLeftToday(_ p: Progress, now: Int = nowMs()) -> Int {
+        let today = startOfDay(now)
+        return max(0, maxNewPerDay - p.cards.values.filter { ($0.added ?? 0) >= today }.count)
+    }
+
+    /// 樣子相似、容易撈亂嘅字
+    static let lookalikes = ["人入八大天", "日目月白田口", "土上下", "木米果", "牛羊", "鳥馬", "左右石", "小少水",
+                             "一二三", "十七", "哥歌", "姐妹媽奶好", "貓狗豬", "雲雪雨", "開關門", "飯飲食",
+                             "紅綠紙", "書畫筆", "學字", "你佢", "冷熱"]
+
+    /// 同呢個字／詞語容易撈亂嘅：字係樣子相似，詞語係有同一個字（小狗／小貓）
+    static func confusable(_ a: Item, _ b: Item) -> Bool {
+        if a.isWord { return a.c.contains { b.c.contains($0) } }
+        return lookalikes.contains { $0.contains(a.c) && $0.contains(b.c) }
+    }
+
+    /// 揀字題嘅三個選項：字配字、詞語配詞語；干擾項優先用識咗嘅。
+    /// 個字溫過之後，其中一個干擾項會揀容易撈亂嘅，等佢睇清楚啲。
     static func quizOptions(for item: Item, _ p: Progress, _ cur: Curriculum, introduced: Set<String>) -> [Item] {
         let same = cur.items.filter { $0.c != item.c && $0.isWord == item.isWord }
-        let known = same.filter { p.cards[$0.c] != nil || introduced.contains($0.c) }.shuffled()
+        var known = same.filter { p.cards[$0.c] != nil || introduced.contains($0.c) }.shuffled()
+        if (p.cards[item.c]?.box ?? 0) >= 1, let i = known.firstIndex(where: { confusable(item, $0) }) {
+            known.insert(known.remove(at: i), at: 0)
+        }
         var pool = known
         if pool.count < 2 { pool += same.filter { !(p.cards[$0.c] != nil || introduced.contains($0.c)) }.shuffled() }
         return ([item] + pool.prefix(2)).shuffled()
     }
 
     /// 讀句子題嘅三幅圖
+    /// 另外兩幅圖唔好同正確嗰句講同一樣嘢（「我有狗」同「我有黑狗」唔會一齊出），三幅圖都唔同。
     static func sentenceOptions(for s: Sentence, _ cur: Curriculum) -> [Sentence] {
-        ([s] + cur.sentences.filter { $0.e != s.e }.shuffled().prefix(2)).shuffled()
+        let key = Set(s.t).subtracting(commonChars)
+        let others = cur.sentences.filter { $0.e != s.e }.shuffled()
+        let clear = others.filter { key.isDisjoint(with: $0.t) }
+        var picks: [Sentence] = []
+        for x in clear + others where !picks.contains(where: { $0.e == x.e }) {
+            picks.append(x)
+            if picks.count == 2 { break }
+        }
+        return ([s] + picks).shuffled()
     }
+
+    /// 好多句都有嘅字，唔當係「講同一樣嘢」
+    static let commonChars: Set<Character> = ["我", "你", "佢", "有", "係", "愛", "好", "唔", "去", "小", "大", "色", "。", "！", "？", "，"]
 
     // MARK: 記錄
 

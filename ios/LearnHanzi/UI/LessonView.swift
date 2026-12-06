@@ -54,6 +54,15 @@ struct LessonView: View {
                      onWrong: { retry(item) },
                      onRight: { firstTry in store.update { Engine.record(item.c, correct: firstTry, &$0) } },
                      onNext: next)
+        case .picture(let item):
+            // 揀唔到三幅唔同嘅圖就用返聽讀音揀字
+            let pics = Engine.pictureOptions(for: item, store.progress, store.curriculum)
+            QuizStep(item: item,
+                     options: pics ?? Engine.quizOptions(for: item, store.progress, store.curriculum, introduced: lesson.introduced),
+                     picture: pics != nil,
+                     onWrong: { retry(item) },
+                     onRight: { firstTry in store.update { Engine.record(item.c, correct: firstTry, &$0) } },
+                     onNext: next)
         case .sentence(let s, let isNew):
             SentenceStep(sentence: s, isNew: isNew,
                          options: Engine.sentenceOptions(for: s, store.curriculum),
@@ -69,6 +78,7 @@ struct LessonView: View {
         // 截圖用嘅捷徑
         switch demo {
         case "quiz": l.i = l.steps.firstIndex { if case .quiz = $0 { return true } else { return false } } ?? 0
+        case "picture": l.i = l.steps.firstIndex { if case .picture = $0 { return true } else { return false } } ?? 0
         case "sentence": l.i = l.steps.firstIndex { if case .sentence = $0 { return true } else { return false } } ?? 0
         case "reward": l.i = l.steps.count
         default: break
@@ -190,6 +200,7 @@ struct ChoiceTile<Label: View>: View {
 private struct QuizStep: View {
     @Environment(\.unit) private var u
     let item: Item
+    let picture: Bool             // 睇字揀圖（唔讀出個字）
     var onWrong: () -> Void
     var onRight: (Bool) -> Void
     var onNext: () -> Void
@@ -198,8 +209,9 @@ private struct QuizStep: View {
     @State private var wrong: Set<String> = []
     @State private var done = false
 
-    init(item: Item, options: [Item], onWrong: @escaping () -> Void, onRight: @escaping (Bool) -> Void, onNext: @escaping () -> Void) {
+    init(item: Item, options: [Item], picture: Bool = false, onWrong: @escaping () -> Void, onRight: @escaping (Bool) -> Void, onNext: @escaping () -> Void) {
         self.item = item
+        self.picture = picture
         self.onWrong = onWrong
         self.onRight = onRight
         self.onNext = onNext
@@ -207,35 +219,46 @@ private struct QuizStep: View {
     }
 
     var body: some View {
-        VStack(spacing: 4 * u) {
-            HStack(spacing: 2 * u) {
-                Button {
-                    Sound.shared.speak(item.say)
-                } label: { Text("🔊") }
-                    .buttonStyle(BlockButtonStyle(color: Palette.water, size: 5))
-                    .accessibilityLabel("再聽")
-                Text("邊個係呢個\(item.isWord ? "詞語" : "字")？")
-                    .font(.block(4.2 * u))
-                    .foregroundStyle(.white)
-                    .hardShadow()
+        VStack(spacing: (picture ? 3 : 4) * u) {
+            if picture {
+                QuestionCard(item: item)
+            } else {
+                HStack(spacing: 2 * u) {
+                    Button {
+                        Sound.shared.speak(item.say)
+                    } label: { Text("🔊") }
+                        .buttonStyle(BlockButtonStyle(color: Palette.water, size: 5))
+                        .accessibilityLabel("再聽")
+                    Text("邊個係呢個\(item.isWord ? "詞語" : "字")？")
+                        .font(.block(4.2 * u))
+                        .foregroundStyle(.white)
+                        .hardShadow()
+                }
             }
             HStack(spacing: 3 * u) {
                 ForEach(options) { o in
                     ChoiceTile(state: done && o == item ? .right : wrong.contains(o.c) ? .wrong : .idle) {
                         pick(o)
                     } label: {
-                        Text(o.c)
-                            .font(.learn((o.isWord ? 11 : 18) * u))
-                            .foregroundStyle(Palette.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.4)
-                            .padding(.horizontal, 1.5 * u)
+                        if picture {
+                            Text(o.e).font(.system(size: 13 * u))
+                        } else {
+                            Text(o.c)
+                                .font(.learn((o.isWord ? 11 : 18) * u))
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.4)
+                                .padding(.horizontal, 1.5 * u)
+                        }
                     }
                 }
             }
             .frame(maxWidth: 110 * u)
         }
-        .onAppear { Sound.shared.speak(item.say, after: 0.35) }
+        .onAppear {
+            // 睇字揀圖：淨係讀條問題，唔讀個字
+            Sound.shared.speak(picture ? QuestionCard.prompt(item) : item.say, after: 0.35)
+        }
     }
 
     private func pick(_ o: Item) {
@@ -243,15 +266,42 @@ private struct QuizStep: View {
         if o == item {
             done = true
             Sound.shared.chime(true)
-            Sound.shared.speak(Engine.praise.randomElement() ?? "好叻呀！", after: 0.2)
+            // 睇字揀圖答啱先讀返個字出嚟，將字形同讀音連埋
+            Sound.shared.speak((Engine.praise.randomElement() ?? "好叻呀！") + (picture ? item.say : ""), after: 0.2)
             onRight(wrong.isEmpty)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: onNext)
+            DispatchQueue.main.asyncAfter(deadline: .now() + (picture ? 2.8 : 1.4), execute: onNext)
         } else {
             if wrong.isEmpty { onWrong() }
             wrong.insert(o.c)
             Sound.shared.chime(false)
             Sound.shared.speak("再試吓。" + item.say, after: 0.4)
         }
+    }
+}
+
+/// 睇字揀圖嘅題目：一張大字卡 + 「係邊幅圖？」（上堂同小測驗共用）
+struct QuestionCard: View {
+    @Environment(\.unit) private var u
+    let item: Item
+
+    static func prompt(_ item: Item) -> String { "呢個\(item.isWord ? "詞語" : "字")係邊幅圖？" }
+
+    var body: some View {
+        HStack(spacing: 2.4 * u) {
+            Text(item.c)
+                .font(.learn((item.isWord ? 11 : 15) * u))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 3 * u)
+                .frame(minWidth: 20 * u, minHeight: 20 * u)
+                .background(BlockFace(color: Palette.card, gui: true))
+            Text("係邊幅圖？")
+                .font(.block(4.2 * u))
+                .foregroundStyle(.white)
+                .hardShadow()
+        }
+        .accessibilityLabel(Self.prompt(item))
     }
 }
 

@@ -61,8 +61,7 @@ jobs:
             base64 -i "shots/$name.jpg"
             echo "###END"
           }
-          for s in home test testpic testresult parent; do shot $s $s; done
-          for s in home test testpic testresult; do shot $s-land $s -landscape; done
+          for s in home intro quiz picture sentence reward test testpic testresult words stickers parent; do shot $s $s; done
       - name: Emit generated project
         run: |
           echo "###PROJECT"

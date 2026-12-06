@@ -15,6 +15,12 @@ struct HomeView: View {
         let learned = store.learned
         let words = learned.filter(\.isWord).count
         let due = learned.filter { (store.progress.cards[$0.c]?.due ?? 0) <= Engine.nowMs() }.count
+        let resume = store.unfinishedLesson() != nil
+        let hint = resume ? "上次未上完，繼續啦！"
+            : due > 0 ? "今日有 \(due) 個字要溫"
+            : lv >= total ? "全部學晒，溫吓書啦！"
+            : Engine.newLeftToday(store.progress) == 0 ? "今日學夠新字喇，溫吓書啦！"
+            : "學新字啦！"
 
         VStack(spacing: 2.6 * u) {
             Spacer(minLength: 0)
@@ -53,9 +59,9 @@ struct HomeView: View {
                     go(.lesson)
                 } label: {
                     VStack(spacing: 0.6 * u) {
-                        Text("▶ 開始學字")
-                        if !learned.isEmpty {
-                            Text(due > 0 ? "今日有 \(due) 個字要溫" : "學新字啦！")
+                        Text(resume ? "▶ 繼續學字" : "▶ 開始學字")
+                        if !learned.isEmpty || resume {
+                            Text(hint)
                                 .font(.block(2.4 * u))
                                 .opacity(0.9)
                         }
