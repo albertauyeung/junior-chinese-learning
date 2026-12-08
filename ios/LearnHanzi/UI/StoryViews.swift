@@ -32,21 +32,32 @@ struct StoriesView: View {
         .onDisappear { Sound.shared.stopSpeaking() }
     }
 
+    private var levels: [Int] { Array(Set(Library.stories.map(\.lv))).sorted() }
+
     private var shelf: some View {
         VStack(spacing: 1.5 * u) {
             TopBar(onHome: onHome) { TitleText(text: "故事書", size: 5 * u) }
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 34 * u), spacing: 2.4 * u)], spacing: 2.4 * u) {
-                    ForEach(Library.stories) { story in
-                        BookCover(story: story,
-                                  unlocked: Engine.unlocked(story, store.progress, store.curriculum),
-                                  times: store.progress.books[story.id] ?? 0) {
-                            Sound.shared.pop()
-                            withAnimation(.easeInOut(duration: 0.2)) { open = story }
+                // 一關一層書架
+                LazyVStack(alignment: .leading, spacing: 1.5 * u) {
+                    ForEach(levels, id: \.self) { lv in
+                        let books = Library.stories.filter { $0.lv == lv }
+                        let read = books.filter { (store.progress.books[$0.id] ?? 0) > 0 }.count
+                        SectionHead(title: "過咗第 \(lv) 關嘅書",
+                                    detail: store.currentLevel >= lv ? "讀咗 \(read) / \(books.count)" : "🔒")
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 34 * u), spacing: 2.4 * u)], spacing: 2.4 * u) {
+                            ForEach(books) { story in
+                                BookCover(story: story,
+                                          unlocked: Engine.unlocked(story, store.progress, store.curriculum),
+                                          times: store.progress.books[story.id] ?? 0) {
+                                    Sound.shared.pop()
+                                    withAnimation(.easeInOut(duration: 0.2)) { open = story }
+                                }
+                            }
                         }
                     }
                 }
-                .padding(.vertical, 1 * u)
+                .padding(.bottom, 2 * u)
             }
             .scrollIndicators(.hidden)
         }

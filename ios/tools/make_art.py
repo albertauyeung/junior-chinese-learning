@@ -493,6 +493,144 @@ put("shoes", [
     "wwwwww..wwwwww",
 ])
 
+# ---- 第二批：多啲動物同物件
+quad("sheep", "w", belly="E", ear="up", tail="down", snout="c")
+quad("tiger", "o", belly="w", ear="round", tail="down", snout="w", spots="k")
+quad("blackdog", "H", ear="flop", tail="up", snout="a")
+S["blackdog"][2] = S["blackdog"][2].replace("k", "w", 1)      # 黑狗要白色眼先睇到
+
+put("fish", [
+    "..oo....o.",
+    ".oooo..oo.",
+    "oowooooooo",
+    "oooooooooo",
+    ".oooo..oo.",
+    "..oo....o.",
+])
+put("pond", [
+    "..bbbbbbbbbbbbbbbbbbbb..",
+    ".bbBBBbbbbbbbbbbBBBbbbb.",
+    "bbbbbbbbbbBBBbbbbbbbbbbb",
+    ".bbbbbbbbbbbbbbbbbbbbbb.",
+])
+put("hen", [
+    "...rr.....",
+    "..rww.....",
+    ".ywkw....w",
+    "..wwwwwwww",
+    "..wwEEwwww",
+    "..wwwwwww.",
+    "...wwwww..",
+    "....y.y...",
+])
+put("chick", [
+    ".yyy..",
+    "oyky..",
+    ".yyyyy",
+    ".yyyyy",
+    "..yyy.",
+    "..o.o.",
+])
+put("duck", [
+    "..www.....",
+    ".owkw.....",
+    "..www...w.",
+    "..wwwwwwww",
+    "..wwEEwww.",
+    "...wwwww..",
+    "....o.o...",
+])
+put("elephant", [
+    "......eeeeeeeeee....",
+    ".....eeeeeEEEEeee...",
+    "e...eeeeeeEEEEEeke..",
+    "e..eeeeeeeEEEEEeeee.",
+    ".eeeeeeeeeeEEEEeeee.",
+    ".eeeeeeeeeeeEEeeeee.",
+    ".eeeeeeeeeeeeeeww.ee",
+    ".eeeeeeeeeeeeee...ee",
+    ".eeeeeeeeeeeeee...ee",
+    ".eee.eee.eee.ee...ee",
+    ".eee.eee.eee.ee..ee.",
+    ".aaa.aaa.aaa.aa.ee..",
+])
+put("snowman", [
+    "...kkkk...",
+    "..kkkkkk..",
+    "...wwww...",
+    "..wkwwkw..",
+    "..wwoooo..",
+    "..wwwwww..",
+    "...rrrr...",
+    "..wwwwww..",
+    ".wwwwkwww.",
+    ".wwwwwwww.",
+    ".wwwwkwww.",
+    ".wwwwwwww.",
+    "..wwwwww..",
+])
+put("snow", [
+    "w.....w......w....w.",
+    "...w.......w........",
+    ".........w......w...",
+    ".w...w..............",
+    "............w......w",
+    "...w......w.....w...",
+    "w.......w...........",
+    ".....w........w.....",
+])
+for name, c in (("apple", "r"), ("appleg", "G")):
+    put(name, [
+        "...n...",
+        "..dn...",
+        ".%%%%%.".replace("%", c),
+        "%%w%%%%".replace("%", c),
+        "%%%%%%%".replace("%", c),
+        "%%%%%%%".replace("%", c),
+        ".%%%%%.".replace("%", c),
+    ])
+put("eggchick", [
+    "..yyyy..",
+    "..ykyo..",
+    "..yyyy..",
+    "w.wyyw.w",
+    "wwwwwwww",
+    "wwwwwwww",
+    ".wwwwww.",
+    "..wwww..",
+])
+put("paper", [
+    "wwwwwwww",
+    "wEEEEEEw",
+    "wwwwwwww",
+    "wEEEEEEw",
+    "wwwwwwww",
+    "wEEEEwww",
+    "wwwwwwww",
+])
+put("pencil", [
+    "pyyyyyyyck",
+    "pyyyyyyyck",
+])
+put("cup", [
+    "E...E",
+    "EBBBE",
+    "EBBBE",
+    "EBBBE",
+    "EEEEE",
+])
+put("bigbook", [
+    "bbbbbbbbbbbbbbbb",
+    "bwwwwwwbbwwwwwwb",
+    "bwkkkkwbbwyywwwb",
+    "bwwwwwwbbwyywwwb",
+    "bwkkkkwbbwwwGGwb",
+    "bwwwwwwbbwGGGGwb",
+    "bwkkkwwbbwwwwwwb",
+    "bwwwwwwbbwwwwwwb",
+    "bbbbbbbbbbbbbbbb",
+])
+
 # ------------------------------------------------------------------ 故事
 # 每頁：t = 句子；bg = day / night / room / rain；s = [圖, x, 腳底 y（省略 = 企喺地面）, 反轉]
 G0 = GROUND + 2
@@ -567,6 +705,156 @@ STORIES = [
         {"t": "晚上有月光，我好愛我家。", "bg": "night", "s": [sp("moon", 46, 12), sp("star", 8, 8), sp("star", 24, 12), sp("house", 21), sp("girlnew", 6), sp("lantern", 50, 28)]},
     ]},
 ]
+
+T0 = G0 - 7        # 枱面
+P0 = G0 + 4        # 水池（喺草地上面）
+
+STORIES += [
+    # ---- 第 1 關：未有動詞，淨係睇圖讀詞語
+    {"id": "bigsmall", "lv": 1, "title": "大小", "pages": [
+        {"t": "大山。", "bg": "day", "s": [sp("mountain", 12, 31), sp("sun", 2, 13), sp("grass", 4)]},
+        {"t": "小石。", "bg": "day", "s": [sp("rock", 26), sp("flower", 12), sp("cloud", 40, 9)]},
+        {"t": "大牛，小羊。", "bg": "day", "s": [sp("cow", 8), sp("sheep", 38), sp("grass", 28)]},
+        {"t": "小鳥，小魚。", "bg": "day", "s": [sp("pond", 30, P0), sp("fish", 37, 29), sp("bird", 10, 16), sp("tree", 4)]},
+        {"t": "大人，小花。", "bg": "day", "s": [sp("dad", 20), sp("flower", 36), sp("flowery", 43), sp("sun", 46, 13)]},
+    ]},
+    # ---- 第 3 關
+    {"id": "hands", "lv": 3, "title": "大手小手", "pages": [
+        {"t": "我有口。", "bg": "day", "s": [sp("girl", 27), sp("cloud", 8, 9), sp("flower", 48)]},
+        {"t": "我有耳。", "bg": "day", "s": [sp("girl", 20), sp("bird", 38, 16), sp("tree", 50)]},
+        {"t": "我有小手。", "bg": "day", "s": [sp("girl", 27), sp("flowery", 14), sp("sun", 46, 13)]},
+        {"t": "爸爸有大手。", "bg": "day", "s": [sp("dad", 20), sp("girl", 36), sp("cloud", 44, 9)]},
+        {"t": "我愛爸爸。", "bg": "day", "s": [sp("dad", 20), sp("girl", 32), sp("heart", 27, 9), sp("tree", 2)]},
+    ]},
+    {"id": "mom", "lv": 3, "title": "媽媽", "pages": [
+        {"t": "媽媽愛花。", "bg": "day", "s": [sp("mom", 16), sp("flower", 32), sp("flowery", 39), sp("flowerw", 46), sp("sun", 46, 13)]},
+        {"t": "媽媽愛小鳥。", "bg": "day", "s": [sp("mom", 14), sp("bird", 34, 16), sp("tree", 48)]},
+        {"t": "媽媽愛我。", "bg": "room", "s": [sp("mom", 18), sp("girl", 32), sp("heart", 27, 9)]},
+        {"t": "我愛媽媽。", "bg": "room", "s": [sp("girl", 20), sp("mom", 32), sp("heart", 20, 12), sp("heart", 36, 9)]},
+        {"t": "我有媽媽，我有愛。", "bg": "day", "s": [sp("house", 2), sp("mom", 30), sp("girl", 42), sp("heart", 37, 9)]},
+    ]},
+    # ---- 第 4 關
+    {"id": "chicks", "lv": 4, "title": "小雞小鴨", "pages": [
+        {"t": "小雞愛米。", "bg": "day", "s": [sp("chick", 20), sp("rice", 32), sp("sun", 46, 13)]},
+        {"t": "小鴨愛水。", "bg": "day", "s": [sp("pond", 22, P0), sp("duck", 28, 34), sp("grass", 4), sp("cloud", 8, 9)]},
+        {"t": "小兔愛花。", "bg": "day", "s": [sp("rabbit", 18), sp("flower", 34), sp("flowery", 41), sp("tree", 50)]},
+        {"t": "小貓愛魚。", "bg": "day", "s": [sp("cat", 8), sp("pond", 34, P0), sp("fish", 40, 29)]},
+        {"t": "我愛小雞，小鴨，小兔。", "bg": "day", "s": [sp("girl", 4), sp("chick", 20), sp("duck", 30), sp("rabbit", 44), sp("heart", 8, 12)]},
+    ]},
+    {"id": "elephant", "lv": 4, "title": "大象", "pages": [
+        {"t": "大象有大耳。", "bg": "day", "s": [sp("elephant", 22), sp("tree", 2), sp("sun", 46, 13)]},
+        {"t": "大象有大口。", "bg": "day", "s": [sp("elephant", 10), sp("grass", 34), sp("grass", 46), sp("cloud", 40, 9)]},
+        {"t": "大象愛水。", "bg": "day", "s": [sp("elephant", 6), sp("pond", 34, P0)]},
+        {"t": "小鳥愛大象。", "bg": "day", "s": [sp("elephant", 20), sp("bird", 22, 20), sp("heart", 38, 12)]},
+        {"t": "我愛大象。", "bg": "day", "s": [sp("girl", 10), sp("elephant", 28), sp("heart", 21, 12)]},
+    ]},
+    # ---- 第 5 關
+    {"id": "rabbit", "lv": 5, "title": "白兔黑狗", "pages": [
+        {"t": "我有白兔。", "bg": "day", "s": [sp("girl", 18), sp("rabbit", 34), sp("flower", 52)]},
+        {"t": "白兔有大耳。", "bg": "day", "s": [sp("rabbit", 26), sp("grass", 8), sp("grass", 46), sp("cloud", 8, 9)]},
+        {"t": "白兔唔愛黑狗。", "bg": "day", "s": [sp("rabbit", 8, None, 1), sp("blackdog", 36), sp("tree", 24)]},
+        {"t": "黑狗愛白兔。", "bg": "day", "s": [sp("blackdog", 10), sp("rabbit", 36), sp("heart", 27, 16)]},
+        {"t": "白兔，黑狗，我愛你。", "bg": "day", "s": [sp("rabbit", 4), sp("girl", 27), sp("blackdog", 42, None, 1), sp("heart", 16, 12), sp("heart", 42, 12)]},
+    ]},
+    {"id": "colors", "lv": 5, "title": "紅黃藍綠", "pages": [
+        {"t": "日係黃色。", "bg": "day", "s": [sp("sun", 24, 16), sp("tree", 4), sp("grass", 50)]},
+        {"t": "花係紅色。", "bg": "day", "s": [sp("flower", 16), sp("flower", 26), sp("flower", 36), sp("flower", 46), sp("cloud", 8, 9)]},
+        {"t": "山係綠色。", "bg": "day", "s": [sp("mountain", 12, 31), sp("cloud", 2, 8)]},
+        {"t": "水係藍色。", "bg": "day", "s": [sp("pond", 20, P0), sp("fish", 27, 29), sp("grass", 4), sp("grass", 50)]},
+        {"t": "我愛紅黃藍綠。", "bg": "day", "s": [sp("girl", 27), sp("flower", 8), sp("flowery", 16), sp("tree", 46), sp("sun", 2, 13), sp("heart", 28, 12)]},
+    ]},
+    # ---- 第 6 關
+    {"id": "snowman", "lv": 6, "title": "雪人", "pages": [
+        {"t": "雪，雪，雪！", "bg": "rain", "s": [sp("snow", 2, 12), sp("snow", 26, 16), sp("snow", 42, 10), sp("house", 20)]},
+        {"t": "山有白雪。", "bg": "rain", "s": [sp("mountain", 12, 31), sp("snow", 4, 12), sp("snow", 40, 14)]},
+        {"t": "我有雪人。", "bg": "rain", "s": [sp("girl", 16), sp("snowman", 34), sp("snow", 40, 12)]},
+        {"t": "雪人有黑目。", "bg": "rain", "s": [sp("snowman", 27), sp("snow", 2, 14), sp("snow", 42, 12), sp("tree", 50)]},
+        {"t": "我愛雪人。", "bg": "rain", "s": [sp("girl", 18), sp("snowman", 34), sp("heart", 28, 12), sp("snow", 2, 10)]},
+    ]},
+    {"id": "field", "lv": 6, "title": "田", "pages": [
+        {"t": "田有牛。", "bg": "day", "s": [sp("cow", 22), sp("grass", 4), sp("grass", 46), sp("sun", 46, 13)]},
+        {"t": "田有草，牛愛草。", "bg": "day", "s": [sp("cow", 8), sp("grass", 28), sp("grass", 38), sp("grass", 50), sp("heart", 26, 16)]},
+        {"t": "天有雲，田有風。", "bg": "day", "s": [sp("cloud", 6, 9), sp("cloud", 40, 12), sp("wind", 24, 24), sp("grass", 6), sp("grass", 48), sp("tree", 2)]},
+        {"t": "日光光，田有花。", "bg": "day", "s": [sp("sun", 24, 14), sp("flower", 8), sp("flowery", 18), sp("flowerw", 28), sp("flower", 38), sp("flowery", 48)]},
+        {"t": "我愛田。", "bg": "day", "s": [sp("girl", 27), sp("cow", 42, None, 1), sp("flower", 10), sp("grass", 16), sp("heart", 28, 12)]},
+    ]},
+    # ---- 第 7 關
+    {"id": "door", "lv": 7, "title": "開門", "pages": [
+        {"t": "我開門。", "bg": "room", "s": [sp("door", 28), sp("girl", 14)]},
+        {"t": "小狗出門。", "bg": "day", "s": [sp("house", 2), sp("dog", 28), sp("grass", 52)]},
+        {"t": "小貓入門。", "bg": "room", "s": [sp("door", 6), sp("cat", 20), sp("girl", 46)]},
+        {"t": "我關門。", "bg": "room", "s": [sp("door", 28), sp("girl", 40), sp("cat", 6)]},
+        {"t": "大家開心。", "bg": "room", "s": [sp("cat", 2), sp("girl", 22), sp("dog", 36, None, 1), sp("heart", 22, 12), sp("heart", 38, 14)]},
+    ]},
+    {"id": "updown", "lv": 7, "title": "上下", "pages": [
+        {"t": "天上有日。", "bg": "day", "s": [sp("sun", 24, 14), sp("cloud", 4, 9), sp("tree", 50), sp("girl", 16)]},
+        {"t": "山下有我家。", "bg": "day", "s": [sp("mountain", 22, 31), sp("house", 2)]},
+        {"t": "山上有雲。", "bg": "day", "s": [sp("mountain", 12, 31), sp("cloud", 24, 14), sp("cloud", 2, 8)]},
+        {"t": "木下有小兔。", "bg": "day", "s": [sp("tree", 20), sp("rabbit", 34), sp("grass", 50), sp("sun", 46, 13)]},
+        {"t": "我上山，我下山，我開心！", "bg": "day", "s": [sp("girl", 27), sp("sun", 2, 13), sp("flower", 12), sp("flowery", 48), sp("heart", 28, 12)]},
+    ]},
+    # ---- 第 8 關
+    {"id": "fruit", "lv": 8, "title": "我愛水果", "pages": [
+        {"t": "我愛水果。", "bg": "room", "s": [sp("table", 20), sp("girl", 6), sp("apple", 30, T0), sp("appleg", 42, T0)]},
+        {"t": "紅果，綠果。", "bg": "room", "s": [sp("table", 13), sp("apple", 20, T0), sp("apple", 29, T0), sp("appleg", 38, T0)]},
+        {"t": "小兔愛白菜。", "bg": "day", "s": [sp("rabbit", 18), sp("veg", 34), sp("veg", 44), sp("sun", 46, 13)]},
+        {"t": "小貓愛牛奶。", "bg": "room", "s": [sp("cat", 12), sp("milk", 34)]},
+        {"t": "小狗愛牛肉。", "bg": "room", "s": [sp("dog", 12), sp("meat", 34), sp("heart", 24, 14)]},
+    ]},
+    {"id": "egg", "lv": 8, "title": "雞蛋", "pages": [
+        {"t": "雞媽媽有蛋。", "bg": "day", "s": [sp("hen", 18), sp("egg", 34), sp("grass", 48), sp("sun", 46, 13)]},
+        {"t": "一，二，三。", "bg": "day", "s": [sp("egg", 16), sp("egg", 29), sp("egg", 42), sp("cloud", 8, 9)]},
+        {"t": "蛋開，小雞出。", "bg": "day", "s": [sp("eggchick", 14), sp("eggchick", 28), sp("eggchick", 42), sp("hen", 2)]},
+        {"t": "小雞愛白米。", "bg": "day", "s": [sp("chick", 12), sp("chick", 22), sp("chick", 32), sp("rice", 44)]},
+        {"t": "小雞愛媽媽。", "bg": "day", "s": [sp("hen", 14), sp("chick", 28), sp("chick", 37), sp("chick", 46), sp("heart", 28, 16)]},
+    ]},
+    # ---- 第 9 關
+    {"id": "hike", "lv": 9, "title": "行山", "pages": [
+        {"t": "我去行山。", "bg": "day", "s": [sp("mountain", 22, 31), sp("girl", 6), sp("sun", 2, 13)]},
+        {"t": "我行上山。", "bg": "day", "s": [sp("mountain", 2, 31), sp("girl", 24, 28), sp("cloud", 44, 9)]},
+        {"t": "我坐石上，飲水。", "bg": "day", "s": [sp("rock", 20), sp("girl", 21, 28), sp("cup", 36), sp("tree", 50)]},
+        {"t": "我睇雲，聽小鳥唱歌。", "bg": "day", "s": [sp("girl", 14), sp("cloud", 6, 9), sp("cloud", 44, 8), sp("bird", 36, 20), sp("note", 48, 16)]},
+        {"t": "我笑，我開心。", "bg": "day", "s": [sp("mountain", 22, 31), sp("girl", 10), sp("haha", 10, 14), sp("flower", 26)]},
+    ]},
+    {"id": "meal", "lv": 9, "title": "食飯", "pages": [
+        {"t": "大家坐，食飯。", "bg": "room", "s": [sp("table", 13), sp("dad", 1), sp("mom", 53), sp("rice", 18, T0), sp("rice", 38, T0), sp("veg", 28, T0)]},
+        {"t": "爸爸飲茶。", "bg": "room", "s": [sp("table", 22), sp("dad", 6), sp("tea", 30, T0)]},
+        {"t": "媽媽食菜。", "bg": "room", "s": [sp("table", 4), sp("mom", 48), sp("veg", 24, T0), sp("rice", 12, T0)]},
+        {"t": "我食蛋，飲牛奶。", "bg": "room", "s": [sp("table", 22), sp("girl", 6), sp("egg", 30, T0), sp("milk", 42, T0)]},
+        {"t": "小狗睇我食。", "bg": "room", "s": [sp("table", 24), sp("dog", 2), sp("meat", 40, T0), sp("girl", 22)]},
+    ]},
+    # ---- 第 10 關
+    {"id": "draw", "lv": 10, "title": "畫畫", "pages": [
+        {"t": "我有紙，有筆。", "bg": "room", "s": [sp("table", 20), sp("girl", 6), sp("paper", 28, T0), sp("pencil", 40, T0)]},
+        {"t": "我畫日，畫雲。", "bg": "room", "s": [sp("easel", 30), sp("girl", 14), sp("sun", 46, 14)]},
+        {"t": "我畫花，畫草。", "bg": "room", "s": [sp("easel", 14), sp("girl", 30), sp("flower", 46), sp("grass", 52)]},
+        {"t": "我畫爸爸媽媽。", "bg": "room", "s": [sp("easel", 4), sp("girl", 18), sp("dad", 34), sp("mom", 46)]},
+        {"t": "媽媽睇畫，笑。", "bg": "room", "s": [sp("easel", 26), sp("mom", 10), sp("girl", 42), sp("haha", 10, 10)]},
+    ]},
+    {"id": "reading", "lv": 10, "title": "睇書", "pages": [
+        {"t": "我愛睇書。", "bg": "room", "s": [sp("girl", 18), sp("bigbook", 32), sp("heart", 20, 12)]},
+        {"t": "書中有字，有畫。", "bg": "room", "s": [sp("table", 13), sp("bigbook", 24, T0)]},
+        {"t": "書中有大象。", "bg": "room", "s": [sp("bigbook", 4), sp("elephant", 26), sp("girl", 50)]},
+        {"t": "媽媽講，我聽。", "bg": "room", "s": [sp("mom", 14), sp("bigbook", 25, 26), sp("girl", 42)]},
+        {"t": "我學中文字。", "bg": "room", "s": [sp("table", 20), sp("girl", 6), sp("paper", 28, T0), sp("pencil", 40, T0), sp("book", 46, T0)]},
+    ]},
+    # ---- 第 11 關
+    {"id": "daynight", "lv": 11, "title": "早上晚上", "pages": [
+        {"t": "早上，日出。", "bg": "day", "s": [sp("sun", 24, 26), sp("mountain", 12, 31), sp("cloud", 4, 8)]},
+        {"t": "早上好！我去上學。", "bg": "day", "s": [sp("school", 34), sp("girl", 12), sp("sun", 2, 13)]},
+        {"t": "天熱，我飲多水。", "bg": "day", "s": [sp("sun", 40, 16), sp("girl", 16), sp("cup", 30), sp("cup", 38)]},
+        {"t": "晚上，月出。", "bg": "night", "s": [sp("moon", 26, 14), sp("star", 8, 10), sp("star", 50, 8), sp("house", 4), sp("tree", 48)]},
+        {"t": "晚上好，我愛睇星星。", "bg": "night", "s": [sp("star", 6, 8), sp("star", 20, 14), sp("star", 34, 7), sp("star", 48, 12), sp("star", 58, 20), sp("girl", 20), sp("mom", 32)]},
+    ]},
+    {"id": "tiger", "lv": 11, "title": "老虎", "pages": [
+        {"t": "山中有老虎。", "bg": "day", "s": [sp("mountain", 2, 31), sp("tiger", 40), sp("grass", 30)]},
+        {"t": "老虎好大。", "bg": "day", "s": [sp("tiger", 22), sp("tree", 2), sp("tree", 50)]},
+        {"t": "老虎睇我，我睇老虎。", "bg": "day", "s": [sp("girl", 8), sp("tiger", 36, None, 1), sp("grass", 24)]},
+        {"t": "老虎笑，我笑。", "bg": "day", "s": [sp("girl", 10), sp("tiger", 36, None, 1), sp("haha", 10, 14), sp("haha", 40, 18)]},
+        {"t": "老虎愛玩球！", "bg": "day", "s": [sp("tiger", 10), sp("ball", 32), sp("girl", 46), sp("heart", 30, 16)]},
+    ]},
+]
+STORIES.sort(key=lambda st: st["lv"])
 
 BG = {  # 天空上／下、地面面／底
     "day": ["6FB6F0", "B5DCF7", "79C05A", "5D9B3A"],

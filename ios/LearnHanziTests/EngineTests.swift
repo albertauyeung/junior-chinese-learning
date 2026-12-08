@@ -145,7 +145,8 @@ final class EngineTests: XCTestCase {
 
     func testStoriesOnlyUseCharactersLearnedByThen() {
         let art = Art.shared
-        XCTAssertEqual(Library.stories.count, 9)
+        XCTAssertEqual(Library.stories.count, 28)
+        XCTAssertEqual(Set(Library.stories.map(\.id)).count, 28, "每本書嘅 id 要唔同")
         for story in Library.stories {
             let known = Set(cur.items.filter { $0.lv < story.lv && !$0.isWord }.map(\.c))
             XCTAssertFalse(story.pages.isEmpty)

@@ -91,7 +91,7 @@ struct HomeView: View {
                 }
                 HStack(spacing: 2 * u) {
                     tile("📖", "我識嘅字", learned.isEmpty ? "未有" : "\(learned.count - words) 字 · \(words) 詞", color: Palette.plank, to: .words)
-                    tile("📚", "故事書", books > 0 ? (newBooks > 0 ? "\(newBooks) 本新書！" : "\(books) 本") : "過第 3 關就有", color: Palette.water, to: .stories)
+                    tile("📚", "故事書", books > 0 ? (newBooks > 0 ? "\(newBooks) 本新書！" : "\(books) 本") : "過第 \(Library.stories.first?.lv ?? 1) 關就有", color: Palette.water, to: .stories)
                     tile("⭐", "貼紙簿", "\(store.stickerCount) 張", color: Palette.amethyst, to: .stickers)
                 }
             }
